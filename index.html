@@ -61,7 +61,7 @@ img{display:block;max-width:100%}
 .page{position:relative;z-index:2}
 
 /* ===== HEADER (floating capsule) ===== */
-header{position:sticky;top:0;z-index:30;padding:12px var(--pad) 0;pointer-events:none}
+header{position:sticky;top:0;z-index:30;padding:calc(12px + env(safe-area-inset-top)) var(--pad) 0;pointer-events:none}
 .bar{pointer-events:auto;display:flex;align-items:center;gap:6px;height:52px;padding:0 6px 0 20px;border-radius:999px;
   border:1px solid transparent;transition:background .45s,border-color .45s,box-shadow .45s,max-width .6s var(--ease);margin:0 auto;max-width:100%}
 header.scrolled .bar{background:var(--bar-bg);backdrop-filter:blur(20px) saturate(1.2);-webkit-backdrop-filter:blur(20px) saturate(1.2);
@@ -148,9 +148,10 @@ header.scrolled .bar{background:var(--bar-bg);backdrop-filter:blur(20px) saturat
 .dcard.placeholder{display:grid;align-items:end;text-align:left;cursor:pointer}
 .dcard.placeholder .ph{position:absolute;inset:0}
 .dcard.placeholder .pt{position:relative;z-index:3;padding:30px 28px 34px}
-.dcard.placeholder .pt h3{font-family:var(--display);font-weight:300;font-size:34px;line-height:1.05}
+.dcard.placeholder .pt h3{font-family:var(--display);font-weight:300;font-size:34px;line-height:1.05;color:#fff}
+.dcard.placeholder .pt h3 em{color:#f7d9a3!important}
 .dcard.placeholder .pt h3 em{color:var(--amber2)}
-.dcard.placeholder .pt p{font-family:var(--mono);font-size:10.5px;letter-spacing:.22em;color:var(--dim);margin-top:14px;text-transform:uppercase}
+.dcard.placeholder .pt p{font-family:var(--mono);font-size:10.5px;letter-spacing:.22em;color:rgba(255,255,255,.65);margin-top:14px;text-transform:uppercase}
 .swipe-tip{position:absolute;bottom:0;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:var(--faint);text-transform:uppercase;display:flex;gap:10px;align-items:center;white-space:nowrap}
 .swipe-tip i{display:inline-block;animation:nudge 2s ease-in-out infinite}
 @keyframes nudge{50%{transform:translateX(6px)}}
@@ -273,7 +274,7 @@ input[type=date].inp{color-scheme:dark}
 .toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--on-ink);padding:13px 24px;border-radius:999px;z-index:80;font-weight:500;font-size:14px;animation:toast .5s var(--ease);box-shadow:0 20px 40px rgba(0,0,0,.5)}
 @keyframes toast{from{opacity:0;transform:translate(-50%,20px)}}
 .dropzone{position:fixed;inset:14px;z-index:70;border-radius:28px;background:var(--panel);backdrop-filter:blur(10px);display:grid;place-items:center;border:2px dashed var(--amber);font-family:var(--display);font-size:clamp(28px,4vw,48px);font-style:italic;color:var(--amber2);pointer-events:none;animation:fade .2s}
-.fab{position:fixed;right:20px;bottom:22px;z-index:35;width:62px;height:62px;border-radius:50%;background:var(--ink);color:var(--on-ink);display:none;place-items:center;box-shadow:0 14px 34px rgba(0,0,0,.5)}
+.fab{position:fixed;right:20px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:35;width:62px;height:62px;border-radius:50%;background:var(--ink);color:var(--on-ink);display:none;place-items:center;box-shadow:0 14px 34px rgba(0,0,0,.5)}
 
 @media (max-width:980px){
   .hero{grid-template-columns:1fr;min-height:auto;padding-top:2vh;gap:0}
@@ -300,7 +301,7 @@ input[type=date].inp{color-scheme:dark}
   .ghead .rule{display:none}
   .ghead small{flex-basis:100%;order:5}
   .ghead .ct{margin-left:auto}
-  header{padding:10px 12px 0}
+  header{padding:calc(10px + env(safe-area-inset-top)) 12px 0}
   .bar{height:48px;padding:0 5px 0 16px}
   .brand{font-size:12px;letter-spacing:.42em}
   .search.open{width:min(220px,58vw)}
@@ -803,7 +804,7 @@ async function openAdd(files){
   $('#saveNew').onclick=async()=>{
     const f=readForm(); const btn=$('#saveNew'); btn.disabled=true; btn.innerHTML='<span>Saving…</span>';
     $('#prog').classList.remove('hidden');
-    let ok=0;
+    let ok=0, lastErr=null;
     for(let i=0;i<files.length;i++){
       try{
         const file=files[i]; let full,thumb,video=null, date=f.date;
@@ -821,10 +822,11 @@ async function openAdd(files){
         if(window.geoFor){const g=await geoFor(meta.place);if(g){meta.lat=g.lat;meta.lng=g.lng}}
         const m=await cloudAdd(meta,full.blob,thumb.blob,thumb.w,thumb.h,video);
         memories.push(m); ok++;
-      }catch(err){console.error(err)}
+      }catch(err){console.error(err);lastErr=err}
       $('#prog i').style.width=((i+1)/files.length*100)+'%';
     }
-    closeModal(); render(); toast(ok===files.length?`บันทึก ${ok} ความทรงจำขึ้นคลาวด์แล้ว ✨`:`บันทึกได้ ${ok}/${files.length} รูป (บางไฟล์อัปโหลดไม่สำเร็จ ลองใหม่อีกครั้ง)`);
+    closeModal(); render(); if(ok===files.length) toast(`บันทึก ${ok} ความทรงจำขึ้นคลาวด์แล้ว ✨`);
+    else syncPill(`บันทึกได้ ${ok}/${files.length} · สาเหตุ: ${esc(lastErr?.message||'ไม่ทราบ')}`,true);
     window.scrollTo({top:0,behavior:'smooth'});
   };
 }

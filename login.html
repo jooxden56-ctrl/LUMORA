@@ -57,7 +57,7 @@ button{cursor:pointer;border:0;background:none}
 /* letterbox */
 .bar{position:fixed;left:0;right:0;height:var(--bar);background:#000;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(18px,3vw,44px);
   font-family:var(--mono);font-size:11px;letter-spacing:.18em;color:var(--dim);text-transform:uppercase}
-.bar.top{top:0;animation:barIn 1.4s cubic-bezier(.7,0,.2,1) both}
+.bar.top{top:0;animation:barIn 1.4s cubic-bezier(.7,0,.2,1) both;padding-top:env(safe-area-inset-top);height:calc(var(--bar) + env(safe-area-inset-top))}
 .bar.bot{bottom:0;animation:barIn2 1.4s cubic-bezier(.7,0,.2,1) both}
 @keyframes barIn{from{height:50vh}}
 @keyframes barIn2{from{height:50vh}}
