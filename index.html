@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LUMORA — กล่องความทรงจำ</title>
+<meta name="description" content="LUMORA เว็บเก็บรูปความทรงจำ จัดเป็นไทม์ไลน์และอัลบั้ม เก็บไว้ในเครื่องของคุณ">
+<meta name="theme-color" content="#14110f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=IBM+Plex+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#14110f; --bg2:#1c1815; --card:#221d19; --line:#3a312a;
+  --ink:#f3e9dc; --muted:#a8998a; --gold:#e8b86b; --gold2:#f6d9a8; --rose:#d97a6c;
+  --r:14px; --shadow:0 10px 40px rgba(0,0,0,.45);
+  --serif:'Fraunces',Georgia,serif; --sans:'IBM Plex Sans Thai',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-weight:300;min-height:100vh;
+  background-image:radial-gradient(ellipse 80% 50% at 50% -10%,rgba(232,184,107,.13),transparent 70%)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+img{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+.hidden{display:none!important}
+
+/* header */
+header{position:sticky;top:0;z-index:20;background:rgba(20,17,15,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.bar{max-width:1280px;margin:auto;padding:14px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.logo{font-family:var(--serif);font-size:26px;font-weight:500;letter-spacing:.12em;display:flex;align-items:center;gap:10px}
+.logo .dot{width:12px;height:12px;border-radius:50%;background:var(--gold);box-shadow:0 0 18px 4px rgba(232,184,107,.55)}
+.search{flex:1;min-width:180px;position:relative}
+.search input{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:10px 16px 10px 40px;outline:none}
+.search input:focus{border-color:var(--gold)}
+.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);opacity:.5}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);transition:.2s;white-space:nowrap}
+.btn:hover{border-color:var(--gold);color:var(--gold2)}
+.btn.primary{background:var(--gold);color:#1a140d;border-color:var(--gold);font-weight:500}
+.btn.primary:hover{background:var(--gold2);color:#1a140d}
+.btn.danger:hover{border-color:var(--rose);color:var(--rose)}
+.iconbtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:var(--bg2)}
+.iconbtn:hover{border-color:var(--gold)}
+
+/* hero */
+.hero{max-width:1280px;margin:auto;padding:48px 20px 20px}
+.hero h1{font-family:var(--serif);font-weight:300;font-size:clamp(34px,6vw,64px);line-height:1.05;letter-spacing:-.01em}
+.hero h1 em{color:var(--gold);font-style:italic}
+.hero p{color:var(--muted);margin-top:12px;max-width:560px}
+.stats{display:flex;gap:28px;margin-top:24px;flex-wrap:wrap}
+.stat b{font-family:var(--serif);font-size:28px;font-weight:400;color:var(--gold2);display:block}
+.stat span{font-size:13px;color:var(--muted)}
+
+/* tabs / filters */
+.controls{max-width:1280px;margin:auto;padding:16px 20px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.chip{padding:7px 15px;border-radius:999px;border:1px solid var(--line);font-size:14px;background:transparent;transition:.2s}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:hover:not(.on){border-color:var(--gold)}
+.sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+select.chip{appearance:none;padding-right:28px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6' fill='%23a8998a'/%3E%3C/svg%3E") no-repeat right 12px center}
+select.chip option{background:var(--bg2)}
+
+/* timeline */
+main{max-width:1280px;margin:auto;padding:0 20px 120px}
+.group{margin-top:36px}
+.ghead{display:flex;align-items:baseline;gap:14px;margin-bottom:16px;position:sticky;top:68px;z-index:5;padding:8px 0;background:linear-gradient(var(--bg) 70%,transparent)}
+.ghead h2{font-family:var(--serif);font-weight:400;font-size:28px}
+.ghead small{color:var(--muted)}
+.ghead::after{content:"";flex:1;height:1px;background:var(--line);align-self:center}
+.grid{columns:4 260px;column-gap:14px}
+.card{break-inside:avoid;margin-bottom:14px;border-radius:var(--r);overflow:hidden;background:var(--card);position:relative;cursor:zoom-in;
+  box-shadow:0 2px 10px rgba(0,0,0,.3);transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s;animation:rise .6s both}
+.card:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+.card img{width:100%;height:auto;background:var(--bg2)}
+.card .meta{position:absolute;inset:auto 0 0 0;padding:40px 14px 12px;background:linear-gradient(transparent,rgba(10,8,6,.88));opacity:0;transition:.3s}
+.card:hover .meta,.card:focus-visible .meta{opacity:1}
+.card .meta h3{font-family:var(--serif);font-weight:400;font-size:17px}
+.card .meta p{font-size:12.5px;color:var(--muted);margin-top:2px}
+.card .fav{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(20,17,15,.6);backdrop-filter:blur(6px);opacity:0;transition:.25s}
+.card:hover .fav,.card .fav.on{opacity:1}
+.fav.on svg{fill:var(--rose);stroke:var(--rose)}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+
+/* empty / drop */
+.empty{text-align:center;padding:80px 20px;border:1.5px dashed var(--line);border-radius:24px;margin-top:30px}
+.empty h3{font-family:var(--serif);font-weight:300;font-size:30px;margin:16px 0 8px}
+.empty p{color:var(--muted);margin-bottom:22px}
+.dropzone{position:fixed;inset:0;z-index:60;background:rgba(20,17,15,.9);display:grid;place-items:center;border:3px dashed var(--gold);font-family:var(--serif);font-size:32px;color:var(--gold2);pointer-events:none}
+
+/* modal */
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(8,6,5,.78);backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.modal{background:var(--bg2);border:1px solid var(--line);border-radius:20px;width:min(720px,100%);max-height:92vh;overflow:auto;box-shadow:var(--shadow)}
+.modal header{position:sticky;top:0;background:var(--bg2);padding:18px 22px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
+.modal header h3{font-family:var(--serif);font-weight:400;font-size:22px}
+.mbody{padding:20px 22px}
+.thumbs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:18px}
+.thumbs img{width:84px;height:84px;object-fit:cover;border-radius:10px;flex:none}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form .full{grid-column:1/-1}
+label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+.inp{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none}
+.inp:focus{border-color:var(--gold)}
+textarea.inp{min-height:84px;resize:vertical}
+.hint{font-size:12px;color:var(--muted);margin-top:4px}
+.mfoot{padding:16px 22px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.progress{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:12px}
+.progress i{display:block;height:100%;background:var(--gold);width:0;transition:width .2s}
+
+/* lightbox */
+.lb{position:fixed;inset:0;z-index:55;background:#0b0908;display:grid;grid-template-columns:1fr 360px;animation:fade .25s}
+.lb .stage{position:relative;display:grid;place-items:center;overflow:hidden}
+.lb .stage img{max-width:100%;max-height:100vh;object-fit:contain}
+.lb .nav{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.08);display:grid;place-items:center}
+.lb .nav:hover{background:rgba(255,255,255,.18)}
+.lb .prev{left:16px}.lb .next{right:16px}
+.lb .close{position:absolute;top:16px;left:16px}
+.lb aside{background:var(--bg2);border-left:1px solid var(--line);padding:28px 24px;overflow:auto;display:flex;flex-direction:column;gap:16px}
+.lb aside h2{font-family:var(--serif);font-weight:400;font-size:28px;line-height:1.15}
+.lb .row{display:flex;gap:10px;align-items:flex-start;color:var(--muted);font-size:14px}
+.lb .row svg{flex:none;margin-top:2px}
+.lb .story{white-space:pre-wrap;line-height:1.75}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:12px;padding:3px 10px;border-radius:999px;background:rgba(232,184,107,.12);color:var(--gold2)}
+.lb .actions{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap}
+
+/* on this day */
+.otd{max-width:1280px;margin:8px auto 0;padding:0 20px}
+.otd-box{display:flex;gap:16px;align-items:center;background:linear-gradient(120deg,rgba(232,184,107,.14),rgba(217,122,108,.08));border:1px solid rgba(232,184,107,.3);border-radius:18px;padding:14px;overflow-x:auto}
+.otd-box .t{flex:none;padding:0 8px}
+.otd-box .t b{font-family:var(--serif);font-weight:400;font-size:20px;display:block}
+.otd-box .t span{font-size:13px;color:var(--muted)}
+.otd-box img{width:76px;height:76px;object-fit:cover;border-radius:12px;cursor:pointer;flex:none}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 22px;border-radius:999px;z-index:70;font-weight:500;animation:fade .2s;box-shadow:var(--shadow)}
+.fab{position:fixed;right:20px;bottom:20px;z-index:30;width:60px;height:60px;border-radius:50%;background:var(--gold);color:#1a140d;display:none;place-items:center;box-shadow:0 8px 30px rgba(232,184,107,.4)}
+
+@media (max-width:860px){
+  .lb{grid-template-columns:1fr;grid-template-rows:1fr auto}
+  .lb aside{max-height:42vh;border-left:0;border-top:1px solid var(--line)}
+  .lb .stage img{max-height:58vh}
+  .hide-m{display:none}
+  .fab{display:grid}
+  .form{grid-template-columns:1fr}
+  .ghead{top:118px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <div class="logo"><span class="dot"></span>LUMORA</div>
+    <label class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="ค้นหาความทรงจำ ชื่อ สถานที่ แท็ก…" aria-label="ค้นหา">
+    </label>
+    <button class="btn hide-m" id="menuBtn" title="สำรอง / นำเข้า">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>สำรองข้อมูล
+    </button>
+    <button class="btn primary hide-m" id="addBtn">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>เพิ่มความทรงจำ
+    </button>
+  </div>
+</header>
+
+<section class="hero">
+  <h1>ทุกภาพคือ<em>แสง</em><br>ของวันที่ผ่านมา</h1>
+  <p>เก็บรูปและเรื่องราวไว้เป็นไทม์ไลน์ จัดอัลบั้ม ค้นหาย้อนหลังได้ทุกเมื่อ ข้อมูลทั้งหมดเก็บอยู่ในเครื่องของคุณเท่านั้น</p>
+  <div class="stats" id="stats"></div>
+</section>
+
+<div class="otd hidden" id="otd"></div>
+
+<div class="controls" id="controls">
+  <button class="chip on" data-view="all">ทั้งหมด</button>
+  <button class="chip" data-view="fav">♥ รายการโปรด</button>
+  <span class="sep"></span>
+  <select class="chip" id="albumSel" aria-label="อัลบั้ม"></select>
+  <select class="chip" id="yearSel" aria-label="ปี"></select>
+  <select class="chip" id="sortSel" aria-label="เรียง">
+    <option value="desc">ใหม่ → เก่า</option>
+    <option value="asc">เก่า → ใหม่</option>
+  </select>
+</div>
+
+<main id="main"></main>
+
+<button class="fab" id="fab" aria-label="เพิ่มความทรงจำ">
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+</button>
+<input type="file" id="file" accept="image/*" multiple hidden>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+<div id="layer"></div>
+
+<script>
+/* ============ STORAGE (IndexedDB) ============ */
+const DB_NAME='lumora', DB_VER=1;
+let db;
+function openDB(){
+  return new Promise((res,rej)=>{
+    const r=indexedDB.open(DB_NAME,DB_VER);
+    r.onupgradeneeded=()=>{
+      const d=r.result;
+      if(!d.objectStoreNames.contains('memories')) d.createObjectStore('memories',{keyPath:'id'});
+      if(!d.objectStoreNames.contains('images')) d.createObjectStore('images'); // id -> {full:Blob, thumb:Blob}
+    };
+    r.onsuccess=()=>res(db=r.result); r.onerror=()=>rej(r.error);
+  });
+}
+const tx=(store,mode='readonly')=>db.transaction(store,mode).objectStore(store);
+const req=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const dbAll=()=>req(tx('memories').getAll());
+const dbPut=m=>req(tx('memories','readwrite').put(m));
+const dbDel=async id=>{await req(tx('memories','readwrite').delete(id));await req(tx('images','readwrite').delete(id))};
+const imgPut=(id,v)=>req(tx('images','readwrite').put(v,id));
+const imgGet=id=>req(tx('images').get(id));
+
+/* ============ STATE ============ */
+let memories=[], view='all', album='', year='', sort='desc', query='';
+const urlCache=new Map(); // id -> {thumb,full}
+const $=s=>document.querySelector(s);
+const esc=s=>(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const TH_MONTHS=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const fmtDate=d=>{if(!d)return'';const x=new Date(d+'T00:00');return `${x.getDate()} ${TH_MONTHS[x.getMonth()]} ${x.getFullYear()+543}`};
+const today=()=>new Date().toISOString().slice(0,10);
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),2200)}
+
+async function urls(id){
+  if(urlCache.has(id)) return urlCache.get(id);
+  const v=await imgGet(id); if(!v) return {};
+  const o={thumb:URL.createObjectURL(v.thumb),full:URL.createObjectURL(v.full)};
+  urlCache.set(id,o); return o;
+}
+
+/* ============ IMAGE PROCESSING ============ */
+function loadImg(file){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)})}
+function resize(img,max,q){
+  const s=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+  const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return new Promise(r=>c.toBlob(b=>r({blob:b,w:c.width,h:c.height}),'image/jpeg',q));
+}
+// read EXIF DateTimeOriginal from JPEG
+async function exifDate(file){
+  try{
+    const buf=await file.slice(0,128*1024).arrayBuffer(); const v=new DataView(buf);
+    if(v.getUint16(0)!==0xFFD8) return null;
+    let o=2;
+    while(o<v.byteLength-4){
+      const mk=v.getUint16(o); const len=v.getUint16(o+2);
+      if(mk===0xFFE1 && v.getUint32(o+4)===0x45786966){
+        const t=o+10, le=v.getUint16(t)===0x4949;
+        const g16=p=>v.getUint16(t+p,le), g32=p=>v.getUint32(t+p,le);
+        const scan=(ifd,tags)=>{const n=g16(ifd);for(let i=0;i<n;i++){const e=ifd+2+i*12;const tag=g16(e);if(tags[tag])return tags[tag](e)}return null};
+        const readStr=e=>{const off=g32(e+8);let s='';for(let i=0;i<19;i++)s+=String.fromCharCode(v.getUint8(t+off+i));return s};
+        const sub=scan(g32(4),{0x8769:e=>g32(e+8)});
+        let s=sub?scan(sub,{0x9003:readStr}):null;
+        if(!s) s=scan(g32(4),{0x0132:readStr});
+        if(s&&/^\d{4}:\d\d:\d\d/.test(s)) return s.slice(0,10).replace(/:/g,'-');
+        return null;
+      }
+      o+=2+len;
+    }
+  }catch(e){}
+  return null;
+}
+
+/* ============ RENDER ============ */
+function filtered(){
+  const q=query.trim().toLowerCase();
+  let list=memories.filter(m=>
+    (view!=='fav'||m.fav) && (!album||m.album===album) && (!year||m.date?.startsWith(year)) &&
+    (!q||[m.title,m.story,m.place,m.album,(m.tags||[]).join(' ')].join(' ').toLowerCase().includes(q)));
+  list.sort((a,b)=>(sort==='desc'?-1:1)*((a.date||'').localeCompare(b.date||'')||a.created-b.created));
+  return list;
+}
+
+function renderStats(){
+  const places=new Set(memories.map(m=>m.place).filter(Boolean)).size;
+  const albums=new Set(memories.map(m=>m.album).filter(Boolean)).size;
+  const yrs=memories.map(m=>+m.date?.slice(0,4)).filter(Boolean);
+  const span=yrs.length?Math.max(...yrs)-Math.min(...yrs)+1:0;
+  $('#stats').innerHTML=[[memories.length,'ความทรงจำ'],[albums,'อัลบั้ม'],[places,'สถานที่'],[span,'ปีที่บันทึก']]
+    .map(([n,t])=>`<div class="stat"><b>${n}</b><span>${t}</span></div>`).join('');
+}
+
+function renderFilters(){
+  const albums=[...new Set(memories.map(m=>m.album).filter(Boolean))].sort();
+  const years=[...new Set(memories.map(m=>m.date?.slice(0,4)).filter(Boolean))].sort().reverse();
+  $('#albumSel').innerHTML=`<option value="">ทุกอัลบั้ม</option>`+albums.map(a=>`<option ${a===album?'selected':''}>${esc(a)}</option>`).join('');
+  $('#yearSel').innerHTML=`<option value="">ทุกปี</option>`+years.map(y=>`<option value="${y}" ${y===year?'selected':''}>${+y+543}</option>`).join('');
+}
+
+async function renderOTD(){
+  const md=today().slice(5), y=today().slice(0,4);
+  const hits=memories.filter(m=>m.date&&m.date.slice(5)===md&&m.date.slice(0,4)!==y);
+  const box=$('#otd');
+  if(!hits.length){box.classList.add('hidden');return}
+  const imgs=await Promise.all(hits.map(async m=>`<img src="${(await urls(m.id)).thumb}" alt="${esc(m.title)}" data-open="${m.id}" title="${esc(m.title)} · ${+m.date.slice(0,4)+543}">`));
+  box.innerHTML=`<div class="otd-box"><div class="t"><b>วันนี้ในอดีต</b><span>${hits.length} ความทรงจำ</span></div>${imgs.join('')}</div>`;
+  box.classList.remove('hidden');
+}
+
+async function render(){
+  renderStats(); renderFilters(); renderOTD();
+  const main=$('#main');
+  if(!memories.length){
+    main.innerHTML=`<div class="empty">
+      <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#e8b86b" stroke-width="1.2"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg>
+      <h3>ยังไม่มีความทรงจำ</h3><p>ลากรูปมาวางตรงไหนก็ได้ หรือกดปุ่มด้านล่างเพื่อเริ่มต้น</p>
+      <button class="btn primary" onclick="pickFiles()">เพิ่มรูปแรก</button></div>`;
+    return;
+  }
+  const list=filtered();
+  if(!list.length){main.innerHTML=`<div class="empty"><h3>ไม่พบความทรงจำ</h3><p>ลองเปลี่ยนคำค้นหรือตัวกรอง</p></div>`;return}
+  const groups=new Map();
+  for(const m of list){const k=(m.date||'0000-00').slice(0,7);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(m)}
+  let html='', i=0;
+  for(const [k,items] of groups){
+    const [yy,mm]=k.split('-');
+    const title=yy==='0000'?'ไม่ระบุวันที่':`${TH_MONTHS[+mm-1]} ${+yy+543}`;
+    html+=`<section class="group"><div class="ghead"><h2>${title}</h2><small>${items.length} รูป</small></div><div class="grid">`;
+    for(const m of items){
+      html+=`<article class="card" tabindex="0" data-open="${m.id}" style="animation-delay:${Math.min(i++,20)*30}ms">
+        <img data-thumb="${m.id}" alt="${esc(m.title)}" width="${m.w||400}" height="${m.h||300}" loading="lazy">
+        <button class="fav ${m.fav?'on':''}" data-fav="${m.id}" aria-label="รายการโปรด"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg></button>
+        <div class="meta"><h3>${esc(m.title)||'ไม่มีชื่อ'}</h3><p>${[fmtDate(m.date),m.place].filter(Boolean).map(esc).join(' · ')}</p></div>
+      </article>`;
+    }
+    html+=`</div></section>`;
+  }
+  main.innerHTML=html;
+  for(const img of main.querySelectorAll('img[data-thumb]')) urls(img.dataset.thumb).then(u=>img.src=u.thumb);
+}
+
+/* ============ ADD / EDIT ============ */
+function pickFiles(){$('#file').click()}
+$('#file').onchange=e=>{if(e.target.files.length)openAdd([...e.target.files]);e.target.value=''};
+
+async function openAdd(files){
+  files=files.filter(f=>f.type.startsWith('image/'));
+  if(!files.length) return toast('รองรับเฉพาะไฟล์รูปภาพ');
+  const previews=files.slice(0,12).map(f=>`<img src="${URL.createObjectURL(f)}">`).join('');
+  const exd=await exifDate(files[0]);
+  modal(`
+    <header><h3>เพิ่ม ${files.length} ความทรงจำ</h3><button class="iconbtn" data-close>✕</button></header>
+    <div class="mbody">
+      <div class="thumbs">${previews}${files.length>12?`<div class="hint" style="align-self:center">+${files.length-12}</div>`:''}</div>
+      ${formHTML({date:exd||today()},files.length>1)}
+      <div class="progress hidden" id="prog"><i></i></div>
+    </div>
+    <div class="mfoot"><button class="btn" data-close>ยกเลิก</button><button class="btn primary" id="saveNew">บันทึก</button></div>`);
+  $('#saveNew').onclick=async()=>{
+    const f=readForm(); const btn=$('#saveNew'); btn.disabled=true; btn.textContent='กำลังบันทึก…';
+    $('#prog').classList.remove('hidden');
+    for(let i=0;i<files.length;i++){
+      try{
+        const file=files[i], img=await loadImg(file);
+        const [full,thumb]=await Promise.all([resize(img,2400,.9),resize(img,720,.82)]);
+        URL.revokeObjectURL(img.src);
+        const id=uid();
+        let date=f.date;
+        if(files.length>1 && f.autoDate) date=(await exifDate(file))||date;
+        await imgPut(id,{full:full.blob,thumb:thumb.blob});
+        const m={id,...f,date,w:thumb.w,h:thumb.h,fav:false,created:Date.now()+i,
+          title:files.length>1&&f.title?`${f.title}`:f.title};
+        delete m.autoDate;
+        await dbPut(m); memories.push(m);
+      }catch(err){console.error(err);toast('บางไฟล์อ่านไม่ได้')}
+      $('#prog i').style.width=((i+1)/files.length*100)+'%';
+    }
+    closeModal(); render(); toast(`บันทึก ${files.length} ความทรงจำแล้ว ✨`);
+  };
+}
+
+function formHTML(m={},multi=false){
+  const albums=[...new Set(memories.map(x=>x.album).filter(Boolean))];
+  return `<div class="form">
+    <div class="full"><label>ชื่อความทรงจำ</label><input class="inp" id="f_title" value="${esc(m.title)}" placeholder="เช่น ทะเลหมอกเช้าวันเกิด"></div>
+    <div><label>วันที่</label><input class="inp" type="date" id="f_date" value="${esc(m.date)}">
+      ${multi?`<label class="hint" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="f_auto" checked> ใช้วันที่จากข้อมูลรูป (EXIF) ถ้ามี</label>`:''}</div>
+    <div><label>สถานที่</label><input class="inp" id="f_place" value="${esc(m.place)}" placeholder="เช่น ดอยอินทนนท์"></div>
+    <div><label>อัลบั้ม</label><input class="inp" id="f_album" list="albumList" value="${esc(m.album)}" placeholder="เช่น ทริปเชียงใหม่ 2026">
+      <datalist id="albumList">${albums.map(a=>`<option value="${esc(a)}">`).join('')}</datalist></div>
+    <div><label>แท็ก</label><input class="inp" id="f_tags" value="${esc((m.tags||[]).join(', '))}" placeholder="ครอบครัว, เพื่อน, ทะเล"><div class="hint">คั่นด้วยเครื่องหมายจุลภาค</div></div>
+    <div class="full"><label>เรื่องราว</label><textarea class="inp" id="f_story" placeholder="วันนั้นเกิดอะไรขึ้นบ้าง…">${esc(m.story)}</textarea></div>
+  </div>`;
+}
+function readForm(){
+  return {title:$('#f_title').value.trim(),date:$('#f_date').value,place:$('#f_place').value.trim(),
+    album:$('#f_album').value.trim(),story:$('#f_story').value.trim(),
+    tags:$('#f_tags').value.split(/[,，]/).map(s=>s.trim()).filter(Boolean),autoDate:$('#f_auto')?.checked};
+}
+
+function openEdit(id){
+  const m=memories.find(x=>x.id===id);
+  modal(`<header><h3>แก้ไขความทรงจำ</h3><button class="iconbtn" data-close>✕</button></header>
+    <div class="mbody">${formHTML(m)}</div>
+    <div class="mfoot"><button class="btn danger" id="delBtn" style="margin-right:auto">ลบ</button><button class="btn" data-close>ยกเลิก</button><button class="btn primary" id="saveEdit">บันทึก</button></div>`);
+  $('#saveEdit').onclick=async()=>{const f=readForm();delete f.autoDate;Object.assign(m,f);await dbPut(m);closeModal();render();toast('บันทึกแล้ว')};
+  $('#delBtn').onclick=()=>removeMem(id);
+}
+
+async function removeMem(id){
+  if(!confirm('ลบความทรงจำนี้ถาวร?')) return;
+  await dbDel(id); memories=memories.filter(m=>m.id!==id);
+  const u=urlCache.get(id); if(u){URL.revokeObjectURL(u.thumb);URL.revokeObjectURL(u.full);urlCache.delete(id)}
+  closeModal(); closeLB(); render(); toast('ลบแล้ว');
+}
+
+async function toggleFav(id){const m=memories.find(x=>x.id===id);m.fav=!m.fav;await dbPut(m);render()}
+
+/* ============ MODAL ============ */
+function modal(html){
+  $('#layer').innerHTML=`<div class="overlay" id="ov"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;
+  $('#ov').onclick=e=>{if(e.target.id==='ov'||e.target.closest('[data-close]'))closeModal()};
+}
+function closeModal(){$('#layer').innerHTML=''}
+
+/* ============ LIGHTBOX ============ */
+let lbList=[], lbIdx=0;
+async function openLB(id){
+  lbList=filtered(); lbIdx=lbList.findIndex(m=>m.id===id);
+  if(lbIdx<0){lbList=[...memories];lbIdx=lbList.findIndex(m=>m.id===id)}
+  let el=$('#lb');
+  if(!el){el=document.createElement('div');el.id='lb';el.className='lb';document.body.append(el);document.body.style.overflow='hidden'}
+  const m=lbList[lbIdx], u=await urls(m.id);
+  const ic=(d)=>`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${d}</svg>`;
+  el.innerHTML=`<div class="stage">
+      <img src="${u.full}" alt="${esc(m.title)}">
+      <button class="iconbtn close" data-lb="close" aria-label="ปิด">✕</button>
+      ${lbList.length>1?`<button class="nav prev" data-lb="prev" aria-label="ก่อนหน้า">‹</button><button class="nav next" data-lb="next" aria-label="ถัดไป">›</button>`:''}
+    </div>
+    <aside>
+      <div class="hint">${lbIdx+1} / ${lbList.length}</div>
+      <h2>${esc(m.title)||'ไม่มีชื่อ'}</h2>
+      ${m.date?`<div class="row">${ic('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')}${fmtDate(m.date)}</div>`:''}
+      ${m.place?`<div class="row">${ic('<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>')}${esc(m.place)}</div>`:''}
+      ${m.album?`<div class="row">${ic('<path d="M3 7h6l2 2h10v10H3z"/>')}${esc(m.album)}</div>`:''}
+      ${m.story?`<div class="story">${esc(m.story)}</div>`:''}
+      ${(m.tags||[]).length?`<div class="tags">${m.tags.map(t=>`<span class="tag">#${esc(t)}</span>`).join('')}</div>`:''}
+      <div class="actions">
+        <button class="btn" data-lb="fav">${m.fav?'♥ โปรดแล้ว':'♡ รายการโปรด'}</button>
+        <button class="btn" data-lb="edit">แก้ไข</button>
+        <a class="btn" href="${u.full}" download="${esc((m.title||'lumora')+'.jpg')}">ดาวน์โหลด</a>
+      </div>
+    </aside>`;
+  el.onclick=async e=>{
+    const a=e.target.closest('[data-lb]')?.dataset.lb; if(!a) return;
+    if(a==='close') closeLB();
+    if(a==='prev') step(-1);
+    if(a==='next') step(1);
+    if(a==='fav'){await toggleFav(m.id);openLB(m.id)}
+    if(a==='edit'){closeLB();openEdit(m.id)}
+  };
+  // swipe
+  let sx=null; el.ontouchstart=e=>sx=e.touches[0].clientX;
+  el.ontouchend=e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>60)step(dx<0?1:-1);sx=null};
+}
+function step(d){if(lbList.length<2)return;lbIdx=(lbIdx+d+lbList.length)%lbList.length;openLB(lbList[lbIdx].id)}
+function closeLB(){$('#lb')?.remove();document.body.style.overflow=''}
+
+/* ============ BACKUP ============ */
+const blobToB64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+const b64ToBlob=async s=>(await fetch(s)).blob();
+
+function openBackup(){
+  modal(`<header><h3>สำรอง & นำเข้าข้อมูล</h3><button class="iconbtn" data-close>✕</button></header>
+    <div class="mbody">
+      <p style="color:var(--muted);line-height:1.7">ความทรงจำทั้งหมดเก็บอยู่ในเบราว์เซอร์ของเครื่องนี้ ถ้าล้างข้อมูลเบราว์เซอร์หรือเปลี่ยนเครื่อง รูปจะหายไป
+      แนะนำให้ <b style="color:var(--gold2)">ส่งออกไฟล์สำรอง</b> เก็บไว้เป็นระยะ แล้วนำเข้าบนเครื่องใหม่ได้</p>
+      <div class="progress hidden" id="prog"><i></i></div>
+    </div>
+    <div class="mfoot">
+      <button class="btn" id="impBtn">นำเข้าไฟล์สำรอง</button>
+      <button class="btn primary" id="expBtn">ส่งออก ${memories.length} ความทรงจำ</button>
+    </div>`);
+  $('#expBtn').onclick=exportAll;
+  $('#impBtn').onclick=()=>$('#importFile').click();
+}
+async function exportAll(){
+  if(!memories.length) return toast('ยังไม่มีข้อมูล');
+  $('#prog').classList.remove('hidden');
+  const out=[];
+  for(let i=0;i<memories.length;i++){
+    const m=memories[i], v=await imgGet(m.id);
+    out.push({...m,full:await blobToB64(v.full),thumb:await blobToB64(v.thumb)});
+    $('#prog i').style.width=((i+1)/memories.length*100)+'%';
+  }
+  const blob=new Blob([JSON.stringify({app:'lumora',version:1,exported:new Date().toISOString(),memories:out})],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`lumora-backup-${today()}.json`;a.click();
+  toast('ส่งออกแล้ว');
+}
+$('#importFile').onchange=async e=>{
+  const file=e.target.files[0]; e.target.value=''; if(!file) return;
+  try{
+    const data=JSON.parse(await file.text());
+    if(data.app!=='lumora') throw 0;
+    const have=new Set(memories.map(m=>m.id)); let n=0;
+    $('#prog')?.classList.remove('hidden');
+    for(let i=0;i<data.memories.length;i++){
+      const {full,thumb,...m}=data.memories[i];
+      if(have.has(m.id)) continue;
+      await imgPut(m.id,{full:await b64ToBlob(full),thumb:await b64ToBlob(thumb)});
+      await dbPut(m); memories.push(m); n++;
+      const p=$('#prog i'); if(p) p.style.width=((i+1)/data.memories.length*100)+'%';
+    }
+    closeModal(); render(); toast(`นำเข้า ${n} ความทรงจำ`);
+  }catch(err){toast('ไฟล์สำรองไม่ถูกต้อง')}
+};
+
+/* ============ EVENTS ============ */
+$('#addBtn').onclick=pickFiles; $('#fab').onclick=pickFiles; $('#menuBtn').onclick=openBackup;
+let qt; $('#q').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{query=e.target.value;render()},180)};
+$('#albumSel').onchange=e=>{album=e.target.value;render()};
+$('#yearSel').onchange=e=>{year=e.target.value;render()};
+$('#sortSel').onchange=e=>{sort=e.target.value;render()};
+$('#controls').addEventListener('click',e=>{
+  const b=e.target.closest('[data-view]'); if(!b) return;
+  view=b.dataset.view; document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('on',x===b)); render();
+});
+document.addEventListener('click',e=>{
+  const f=e.target.closest('[data-fav]'); if(f){e.stopPropagation();toggleFav(f.dataset.fav);return}
+  const o=e.target.closest('[data-open]'); if(o&&!e.target.closest('#lb')) openLB(o.dataset.open);
+});
+document.addEventListener('keydown',e=>{
+  if($('#lb')){if(e.key==='Escape')closeLB();if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1);return}
+  if(e.key==='Escape') closeModal();
+  if(e.key==='Enter'&&e.target.matches('.card')) openLB(e.target.dataset.open);
+});
+// drag & drop
+let dz=null, dragN=0;
+addEventListener('dragenter',e=>{if(!e.dataTransfer.types.includes('Files'))return;dragN++;if(!dz){dz=document.createElement('div');dz.className='dropzone';dz.textContent='วางรูปเพื่อเก็บเป็นความทรงจำ';document.body.append(dz)}});
+addEventListener('dragleave',()=>{if(--dragN<=0){dz?.remove();dz=null;dragN=0}});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();dz?.remove();dz=null;dragN=0;const f=[...e.dataTransfer.files];if(f.length)openAdd(f)});
+// paste images
+addEventListener('paste',e=>{const f=[...e.clipboardData.files];if(f.length&&!$('#ov'))openAdd(f)});
+
+/* ============ INIT ============ */
+(async()=>{
+  try{await openDB();memories=await dbAll();navigator.storage?.persist?.()}
+  catch(e){$('#main').innerHTML='<div class="empty"><h3>เบราว์เซอร์นี้ไม่รองรับการเก็บข้อมูล</h3><p>ลองเปิดด้วย Chrome, Safari หรือ Edge (ไม่ใช่โหมดไม่ระบุตัวตน)</p></div>';return}
+  render();
+})();
+</script>
+</body>
+</html>
