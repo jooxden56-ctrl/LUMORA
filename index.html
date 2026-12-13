@@ -43,6 +43,13 @@ header{position:sticky;top:0;z-index:20;background:rgba(20,17,15,.82);backdrop-f
 .iconbtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:var(--bg2)}
 .iconbtn:hover{border-color:var(--gold)}
 
+body.locked{visibility:hidden}
+.user{position:relative;order:10}
+.avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--rose));color:#1a140d;font-weight:600;font-family:var(--serif);font-size:17px}
+.umenu{position:absolute;right:0;top:50px;width:240px;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow);z-index:40}
+.uname{font-family:var(--serif);font-size:18px}
+.uemail{font-size:13px;color:var(--muted);word-break:break-all}
+
 /* hero */
 .hero{max-width:1280px;margin:auto;padding:48px 20px 20px}
 .hero h1{font-family:var(--serif);font-weight:300;font-size:clamp(34px,6vw,64px);line-height:1.05;letter-spacing:-.01em}
@@ -147,7 +154,7 @@ textarea.inp{min-height:84px;resize:vertical}
 }
 </style>
 </head>
-<body>
+<body class="locked">
 
 <header>
   <div class="bar">
@@ -159,6 +166,14 @@ textarea.inp{min-height:84px;resize:vertical}
     <button class="btn hide-m" id="menuBtn" title="สำรอง / นำเข้า">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>สำรองข้อมูล
     </button>
+    <div class="user" id="userBox">
+      <button class="avatar" id="avatarBtn" aria-label="บัญชีผู้ใช้"></button>
+      <div class="umenu hidden" id="umenu">
+        <div class="uname" id="uname"></div>
+        <div class="uemail" id="uemail"></div>
+        <button class="btn danger" id="logoutBtn" style="width:100%;justify-content:center;margin-top:12px">ออกจากระบบ</button>
+      </div>
+    </div>
     <button class="btn primary hide-m" id="addBtn">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>เพิ่มความทรงจำ
     </button>
@@ -194,6 +209,8 @@ textarea.inp{min-height:84px;resize:vertical}
 <input type="file" id="importFile" accept=".json,application/json" hidden>
 <div id="layer"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
 <script>
 /* ============ STORAGE (IndexedDB) ============ */
 const DB_NAME='lumora', DB_VER=1;
@@ -540,8 +557,28 @@ addEventListener('drop',e=>{e.preventDefault();dz?.remove();dz=null;dragN=0;cons
 // paste images
 addEventListener('paste',e=>{const f=[...e.clipboardData.files];if(f.length&&!$('#ov'))openAdd(f)});
 
+/* ============ AUTH ============ */
+let currentUser=null;
+async function requireAuth(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){location.replace(appBase+'login.html');return false}
+  currentUser=session.user;
+  const name=currentUser.user_metadata?.display_name||currentUser.email.split('@')[0];
+  $('#avatarBtn').textContent=name.trim().charAt(0).toUpperCase();
+  $('#uname').textContent=name; $('#uemail').textContent=currentUser.email;
+  // clean auth tokens from URL after email-confirm redirect
+  if(location.hash.includes('access_token')) history.replaceState(null,'',location.pathname);
+  document.body.classList.remove('locked');
+  return true;
+}
+sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')location.replace(appBase+'login.html')});
+$('#avatarBtn').onclick=e=>{e.stopPropagation();$('#umenu').classList.toggle('hidden')};
+document.addEventListener('click',e=>{if(!e.target.closest('#userBox'))$('#umenu').classList.add('hidden')});
+$('#logoutBtn').onclick=async()=>{await sb.auth.signOut()};
+
 /* ============ INIT ============ */
 (async()=>{
+  if(!await requireAuth()) return;
   try{await openDB();memories=await dbAll();navigator.storage?.persist?.()}
   catch(e){$('#main').innerHTML='<div class="empty"><h3>เบราว์เซอร์นี้ไม่รองรับการเก็บข้อมูล</h3><p>ลองเปิดด้วย Chrome, Safari หรือ Edge (ไม่ใช่โหมดไม่ระบุตัวตน)</p></div>';return}
   render();

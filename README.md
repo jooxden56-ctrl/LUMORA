@@ -19,5 +19,17 @@
 - เปิด `index.html` ในเบราว์เซอร์ได้เลย
 - หรือเปิด GitHub Pages ที่ Settings → Pages → Deploy from branch → `main` / root
 
+## Supabase
+- ระบบล็อกอิน: `login.html` (สมัคร / เข้าสู่ระบบ / ลืมรหัสผ่าน / ตั้งรหัสใหม่)
+- ตั้งค่า client: `supabase-config.js` (ใช้ publishable key)
+- ฐานข้อมูล: ตาราง `public.memories` และ bucket `memories` (private) เปิด RLS ให้แต่ละคนเห็นเฉพาะข้อมูลของตัวเอง
+  - ไฟล์รูปเก็บไว้ที่ path `<user_id>/<ไฟล์>`
+
+### ต้องตั้งค่าใน Supabase Dashboard
+Authentication → URL Configuration
+- Site URL: `https://jooxden56-ctrl.github.io/LUMORA/`
+- Redirect URLs: `https://jooxden56-ctrl.github.io/LUMORA/**`
+
 ## แผนต่อไป
-- เชื่อม Supabase เพื่อซิงก์ข้อมูลข้ามเครื่องและแชร์อัลบั้มให้คนอื่นดู
+- ย้ายการเก็บรูปจาก IndexedDB ไป Supabase Storage + ตาราง memories
+- แชร์อัลบั้มให้คนอื่นดู
