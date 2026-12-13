@@ -1,0 +1,586 @@
+/* LUMORA — extra features: slideshow, map, year in review, sharing, install hint, geocoding.
+   Loaded after the main script in index.html and uses its globals
+   (memories, urls, signMany, filtered, openLB, cloudUpdate, toast, esc, $, fmtDate, ICON …). */
+
+/* ================= STYLES ================= */
+(function injectCSS(){
+const css=`
+.fx{position:fixed;inset:0;z-index:50;animation:fade .35s}
+.fx-close{position:absolute;top:18px;right:18px;z-index:10}
+.fx .ibtn{width:44px;height:44px;border:1px solid var(--line);background:var(--glass);color:var(--ink)}
+.fx .ibtn:hover{border-color:var(--amber);color:var(--amber2)}
+.views{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.views .pill{padding:10px 16px;font-size:10.5px;letter-spacing:.2em;gap:8px}
+.views .pill svg{width:14px;height:14px}
+
+/* ---- slideshow ---- */
+.ss{background:#000;color:#fff;cursor:none;overflow:hidden}
+.ss.ui{cursor:default}
+.ss .slide{position:absolute;inset:0;opacity:0;transition:opacity 1.4s ease;display:grid;place-items:center}
+.ss .slide.on{opacity:1}
+.ss .slide .bg{position:absolute;inset:-8%;background-size:cover;background-position:center;filter:blur(50px) brightness(.35)}
+.ss .slide img,.ss .slide video{position:relative;max-width:100%;max-height:100%;object-fit:contain}
+.ss .slide.kb img{animation:var(--kb) var(--dur,7s) linear forwards}
+@keyframes kb1{from{transform:scale(1)}to{transform:scale(1.12) translate(-2%,-1%)}}
+@keyframes kb2{from{transform:scale(1.12) translate(2%,1%)}to{transform:scale(1)}}
+@keyframes kb3{from{transform:scale(1.04) translate(-2%,0)}to{transform:scale(1.12) translate(2%,-1%)}}
+.ss .lbox{position:absolute;left:0;right:0;height:7vh;background:#000;z-index:3}
+.ss .lbox.t{top:0}.ss .lbox.b{bottom:0}
+.ss .sub{position:absolute;left:50%;bottom:calc(7vh + 28px);transform:translateX(-50%);z-index:4;text-align:center;max-width:84vw;transition:opacity .8s}
+.ss .sub b{display:block;font-family:var(--display);font-weight:400;font-size:clamp(22px,3vw,40px);font-style:italic;text-shadow:0 2px 20px rgba(0,0,0,.8)}
+.ss .sub span{display:block;font-family:var(--thai);font-size:clamp(13px,1.3vw,17px);color:#fff3c4;margin-top:6px;text-shadow:0 0 2px #000,0 2px 8px #000}
+.ss .hud{position:absolute;left:0;right:0;top:0;height:7vh;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:rgba(255,255,255,.6);text-transform:uppercase}
+.ss .rec{display:flex;align-items:center;gap:8px}.ss .rec i{width:7px;height:7px;border-radius:50%;background:#e0574a;animation:blink 1.2s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.ss .bar{position:absolute;left:0;right:0;bottom:0;height:7vh;z-index:5;display:flex;align-items:center;gap:10px;justify-content:center;opacity:0;transition:opacity .4s}
+.ss.ui .bar{opacity:1}
+.ss .bar button{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);font-family:var(--mono);font-size:11px}
+.ss .bar button:hover{border-color:#e9b872;color:#f7d9a3}
+.ss .bar button.on{background:#efe7da;color:#000}
+.ss .bar .wide{width:auto;padding:0 14px;border-radius:999px;letter-spacing:.12em;white-space:nowrap}
+.ss .prog{position:absolute;left:0;bottom:7vh;height:2px;z-index:5;background:#e9b872;width:0}
+.ss .fx-close{opacity:0;transition:opacity .4s;top:calc(7vh + 14px)}
+.ss.ui .fx-close{opacity:1}
+.ss .fx-close.ibtn{background:rgba(0,0,0,.4);color:#fff;border-color:rgba(255,255,255,.25)}
+.ss .title-card{position:absolute;inset:0;z-index:6;display:grid;place-items:center;text-align:center;background:#000;transition:opacity 1.2s}
+.ss .title-card h2{font-family:var(--display);font-weight:300;font-size:clamp(44px,7vw,110px);line-height:.95}
+.ss .title-card h2 em{color:#f7d9a3}
+.ss .title-card p{font-family:var(--mono);font-size:11px;letter-spacing:.35em;color:rgba(255,255,255,.55);margin-top:18px;text-transform:uppercase}
+
+/* ---- map ---- */
+.mapfx{background:var(--bg)}
+.mapfx #lmap{position:absolute;inset:0}
+.mapfx .mhud{position:absolute;left:18px;top:18px;z-index:500;background:var(--panel);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:22px;padding:18px 22px;max-width:min(380px,calc(100vw - 100px));box-shadow:0 20px 50px var(--shadow)}
+.mapfx .mhud h3{font-family:var(--display);font-weight:400;font-size:30px;line-height:1}
+.mapfx .mhud h3 em{color:var(--amber2)}
+.mapfx .mhud p{font-size:13px;color:var(--dim);margin-top:6px;line-height:1.6}
+.mapfx .fx-close{z-index:500}
+.pin{position:relative;width:54px;height:54px;border-radius:50%;border:2.5px solid #f7d9a3;background:#222 center/cover;box-shadow:0 8px 20px rgba(0,0,0,.5);transition:transform .25s}
+.pin:hover{transform:scale(1.12)}
+.pin b{position:absolute;right:-6px;top:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#e9b872;color:#1a1208;font:500 11px/22px var(--mono);text-align:center}
+.leaflet-popup-content-wrapper{background:var(--panel)!important;color:var(--ink)!important;border-radius:18px!important;box-shadow:0 20px 50px var(--shadow)!important}
+.leaflet-popup-tip{background:var(--panel)!important}
+.leaflet-popup-content{margin:14px 16px!important;width:auto!important}
+.pp h4{font-family:var(--display);font-weight:400;font-size:22px;margin-bottom:2px}
+.pp small{font-family:var(--mono);font-size:10.5px;color:var(--dim);letter-spacing:.1em}
+.pp .strip{display:flex;gap:6px;margin-top:10px;max-width:280px;overflow-x:auto;padding-bottom:4px}
+.pp .strip img{width:74px;height:74px;object-fit:cover;border-radius:10px;cursor:pointer;flex:none;transition:transform .2s}
+.pp .strip img:hover{transform:scale(1.05)}
+.pp .hint{font-size:11px;color:var(--dim);margin-top:8px}
+.leaflet-container{background:var(--bg2)!important;font-family:var(--thai)!important}
+.leaflet-control-attribution{background:var(--panel)!important;color:var(--dim)!important;font-size:9px!important}
+.leaflet-control-attribution a{color:var(--dim)!important}
+
+/* ---- year in review ---- */
+.yrv{background:var(--bg);overflow-y:auto;scroll-snap-type:y mandatory;scroll-behavior:smooth}
+.yrv section{min-height:100vh;min-height:100svh;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:center;padding:10vh var(--pad);position:relative;overflow:hidden}
+.yrv .rv{opacity:0;transform:translateY(40px);transition:opacity 1s var(--ease),transform 1s var(--ease)}
+.yrv .in .rv{opacity:1;transform:none}
+.yrv .in .rv.d1{transition-delay:.15s}.yrv .in .rv.d2{transition-delay:.3s}.yrv .in .rv.d3{transition-delay:.45s}.yrv .in .rv.d4{transition-delay:.6s}
+.yrv .eyebrow{margin-bottom:22px}
+.yrv h2{font-family:var(--display);font-weight:300;font-size:clamp(40px,6vw,96px);line-height:.95}
+.yrv h2 em{font-style:italic;color:var(--amber2)}
+.yrv .th{font-family:var(--thai);color:var(--dim);font-size:15px;margin-top:14px}
+.yrv .cover{text-align:center;align-items:center}
+.yrv .cover .big{font-family:var(--display);font-weight:300;font-size:clamp(120px,24vw,340px);line-height:.8;letter-spacing:-.03em;background:linear-gradient(180deg,var(--ink),var(--amber2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.yrv .collage{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;opacity:.16;filter:blur(2px) saturate(.8);z-index:-1}
+.yrv .collage div{background:center/cover;border-radius:10px}
+.yrv .yearpick{display:flex;gap:8px;justify-content:center;margin-top:30px;flex-wrap:wrap}
+.yrv .yearpick button{padding:8px 16px;border-radius:999px;border:1px solid var(--line2);font-family:var(--mono);font-size:12px;color:var(--dim)}
+.yrv .yearpick button.on{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.yrv .scrollhint{position:absolute;bottom:5vh;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:var(--faint);animation:nudgeY 2s ease-in-out infinite}
+@keyframes nudgeY{50%{transform:translate(-50%,6px)}}
+.yrv .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:4vh 4vw;margin-top:6vh}
+.yrv .nums div b{font-family:var(--display);font-weight:300;font-size:clamp(54px,7vw,110px);line-height:1;color:var(--amber2);display:block}
+.yrv .nums div span{font-family:var(--caps);font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--dim)}
+.yrv .nums div small{display:block;font-family:var(--thai);font-size:13px;color:var(--faint);margin-top:2px}
+.yrv .chart{display:flex;align-items:flex-end;gap:clamp(6px,1.4vw,18px);height:42vh;margin-top:6vh}
+.yrv .chart .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:10px;height:100%;justify-content:flex-end}
+.yrv .chart .bar{width:100%;border-radius:10px 10px 4px 4px;background:var(--line2);height:0;transition:height 1.2s var(--ease);position:relative}
+.yrv .chart .bar.top{background:linear-gradient(180deg,var(--amber),var(--amber2))}
+.yrv .chart .bar i{position:absolute;top:-24px;left:50%;transform:translateX(-50%);font:400 12px var(--mono);color:var(--dim);font-style:normal}
+.yrv .chart .col span{font-family:var(--caps);font-size:11px;letter-spacing:.15em;color:var(--dim)}
+.yrv .places{margin-top:5vh;display:flex;flex-direction:column;gap:14px;max-width:720px}
+.yrv .places .pl{display:flex;align-items:center;gap:18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.yrv .places .pl .n{font-family:var(--mono);font-size:12px;color:var(--faint);width:28px}
+.yrv .places .pl img{width:64px;height:64px;border-radius:14px;object-fit:cover}
+.yrv .places .pl b{flex:1;font-family:var(--display);font-weight:400;font-size:clamp(22px,2.4vw,32px)}
+.yrv .places .pl span{font-family:var(--mono);font-size:12px;color:var(--dim)}
+.yrv .loved{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:5vh}
+.yrv .loved div{aspect-ratio:4/5;border-radius:20px;background:center/cover;cursor:pointer;transition:transform .5s var(--ease)}
+.yrv .loved div:hover{transform:translateY(-6px) rotate(-1deg)}
+.yrv .pair{display:grid;grid-template-columns:1fr 1fr;gap:4vw;margin-top:5vh}
+.yrv .pair .fr{cursor:pointer}
+.yrv .pair .fr div{aspect-ratio:4/3;border-radius:22px;background:center/cover;margin-bottom:14px;transition:transform .5s var(--ease)}
+.yrv .pair .fr:hover div{transform:scale(1.02)}
+.yrv .pair .fr small{font-family:var(--mono);font-size:10.5px;letter-spacing:.25em;color:var(--amber);text-transform:uppercase}
+.yrv .pair .fr h4{font-family:var(--display);font-weight:400;font-size:28px;margin-top:4px}
+.yrv .pair .fr p{font-family:var(--thai);font-size:13px;color:var(--dim)}
+.yrv .end{text-align:center;align-items:center}
+.yrv .end .btns{display:flex;gap:10px;justify-content:center;margin-top:5vh;flex-wrap:wrap}
+.yrv .fx-close{position:fixed}
+
+/* ---- share ---- */
+.sharebox{display:flex;gap:8px;align-items:center;border:1px solid var(--line2);border-radius:999px;padding:6px 6px 6px 18px;margin:16px 0 8px}
+.sharebox input{flex:1;min-width:0;background:transparent;border:0;outline:none;font-family:var(--mono);font-size:12px;color:var(--ink)}
+.slist{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.slist .it{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:16px}
+.slist .it b{flex:1;font-family:var(--display);font-weight:400;font-size:20px}
+.slist .it small{display:block;font-family:var(--mono);font-size:10.5px;color:var(--dim)}
+.apick{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.apick button{padding:10px 16px;border-radius:999px;border:1px solid var(--line2);font-size:14px;transition:.2s}
+.apick button:hover{border-color:var(--amber);color:var(--amber2)}
+
+/* ---- install hint ---- */
+.ihint{position:fixed;left:16px;bottom:16px;z-index:40;max-width:340px;background:var(--panel);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:20px;padding:16px 44px 16px 18px;box-shadow:0 20px 50px var(--shadow);animation:toast .6s var(--ease);font-size:13.5px;line-height:1.6;color:var(--ink)}
+.ihint b{font-family:var(--display);font-size:19px;font-weight:400;display:block;margin-bottom:4px}
+.ihint svg{vertical-align:-3px}
+.ihint .x{position:absolute;top:10px;right:10px;width:28px;height:28px;border-radius:50%;color:var(--dim)}
+@media (max-width:720px){
+  .yrv .nums{grid-template-columns:repeat(2,1fr)}
+  .yrv .loved{grid-template-columns:repeat(2,1fr)}
+  .yrv .pair{grid-template-columns:1fr}
+  .yrv .chart{height:34vh}
+  .yrv .chart .col span{font-size:9px;letter-spacing:0}
+  .mapfx .mhud{left:12px;top:12px;padding:14px 16px}
+  .mapfx .mhud h3{font-size:24px}
+  .ss .bar{gap:6px}.ss .bar button{width:38px;height:38px}
+  .ss .bar .wide{padding:0 10px;font-size:10px;letter-spacing:.06em;white-space:nowrap}
+  .ss #ssFull{display:none}
+  .ss .hud > span:last-child{display:none}
+  .ss .bar #ssOwn{max-width:96px;overflow:hidden;text-overflow:ellipsis}
+  .ihint{left:12px;right:12px;max-width:none}
+}`;
+const st=document.createElement('style');st.textContent=css;document.head.append(st);
+})();
+
+/* ================= HELPERS ================= */
+const fxIcons={
+  play:'<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',
+  map:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>',
+  star:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>',
+  share:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>',
+  music:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+  prev:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>',
+  next:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>',
+  full:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+  iosShare:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>',
+};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let fxEl=null, fxCleanup=null;
+function fxOpen(cls,html,onClose){
+  fxClose();
+  fxEl=document.createElement('div'); fxEl.className='fx '+cls; fxEl.innerHTML=html;
+  document.body.append(fxEl); document.body.style.overflow='hidden';
+  fxCleanup=onClose||null; stopAuto();
+  return fxEl;
+}
+function fxClose(){
+  if(!fxEl) return;
+  try{fxCleanup&&fxCleanup()}catch(e){}
+  fxEl.remove(); fxEl=null; fxCleanup=null; document.body.style.overflow=''; restartAuto();
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&fxEl&&!$('#lb')&&!$('#ov')){e.stopImmediatePropagation();fxClose()}},true);
+function loadCSS(href){return new Promise(r=>{if(document.querySelector(`link[href="${href}"]`))return r();const l=document.createElement('link');l.rel='stylesheet';l.href=href;l.onload=r;l.onerror=r;document.head.append(l)})}
+function loadJS(src){return new Promise((r,j)=>{if(document.querySelector(`script[src="${src}"]`))return r();const s=document.createElement('script');s.src=src;s.onload=r;s.onerror=j;document.head.append(s)})}
+
+/* ================= GEOCODING (OpenStreetMap Nominatim) ================= */
+const GEO_KEY='lumora-geo';
+let geoCache={}; try{geoCache=JSON.parse(localStorage.getItem(GEO_KEY)||'{}')}catch(e){}
+let geoChain=Promise.resolve();
+window.geoFor=function(place){
+  place=(place||'').trim(); if(!place) return Promise.resolve(null);
+  if(place in geoCache) return Promise.resolve(geoCache[place]);
+  const job=geoChain.then(async()=>{
+    if(place in geoCache) return geoCache[place];
+    try{
+      const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),6000);
+      const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=th,en&q=${encodeURIComponent(place)}`,{signal:ctl.signal});
+      clearTimeout(t);
+      if(!r.ok) return null;
+      const j=await r.json(); const g=j[0]?{lat:+j[0].lat,lng:+j[0].lon}:null;
+      geoCache[place]=g; try{localStorage.setItem(GEO_KEY,JSON.stringify(geoCache))}catch(e){}
+      await sleep(1100);   // Nominatim fair-use: max 1 request / second
+      return g;
+    }catch(e){return null}
+  });
+  geoChain=job.catch(()=>{}); return job;
+};
+
+/* ================= SLIDESHOW + MUSIC ================= */
+class Ambient{
+  constructor(){this.ctx=null;this.timer=null}
+  start(){
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+    const ctx=this.ctx=new AC();
+    const master=this.master=ctx.createGain(); master.gain.value=0; master.connect(ctx.destination);
+    master.gain.linearRampToValueAtTime(.22,ctx.currentTime+3);
+    const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=1700; lp.connect(master);
+    // simple reverb
+    const len=ctx.sampleRate*3.2, ir=ctx.createBuffer(2,len,ctx.sampleRate);
+    for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.4)}
+    const rev=ctx.createConvolver(); rev.buffer=ir; const wet=ctx.createGain(); wet.gain.value=.55; rev.connect(wet); wet.connect(master);
+    this.out=lp; this.rev=rev;
+    const CH=[[57,60,64,67,71],[53,57,60,64,69],[48,52,55,59,64],[55,59,62,66,69]];
+    const f=m=>440*Math.pow(2,(m-69)/12);
+    let k=0;
+    const chord=()=>{
+      const t=ctx.currentTime, notes=CH[k++%CH.length];
+      notes.slice(0,4).forEach((n,i)=>{
+        ['sine','triangle'].forEach((type,j)=>{
+          const o=ctx.createOscillator(), g=ctx.createGain(); o.type=type; o.frequency.value=f(n-12+(i===0?-12:0)); o.detune.value=(j?7:-7);
+          g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(j?.018:.035,t+2.5); g.gain.linearRampToValueAtTime(0,t+9.5);
+          o.connect(g); g.connect(lp); g.connect(rev); o.start(t); o.stop(t+10);
+        });
+      });
+      for(let b=0;b<5;b++){                                     // soft bell arpeggio
+        const bt=t+.6+b*1.55+Math.random()*.2, n=notes[(Math.random()*notes.length)|0]+12;
+        const o=ctx.createOscillator(), g=ctx.createGain(); o.type='sine'; o.frequency.value=f(n);
+        g.gain.setValueAtTime(0,bt); g.gain.linearRampToValueAtTime(.03,bt+.02); g.gain.exponentialRampToValueAtTime(.0001,bt+2.6);
+        o.connect(g); g.connect(rev); g.connect(lp); o.start(bt); o.stop(bt+2.7);
+      }
+    };
+    chord(); this.timer=setInterval(chord,8000);
+  }
+  stop(){
+    clearInterval(this.timer);
+    if(this.ctx){const c=this.ctx;try{this.master.gain.cancelScheduledValues(c.currentTime);this.master.gain.setValueAtTime(this.master.gain.value,c.currentTime);this.master.gain.linearRampToValueAtTime(0,c.currentTime+1.2)}catch(e){}setTimeout(()=>c.close(),1400)}
+    this.ctx=null;
+  }
+}
+window.openSlideshow=async function(list,title){
+  list=(list||filtered()).slice();
+  if(!list.length) return toast('ยังไม่มีความทรงจำให้เล่น');
+  await signMany(list);
+  let i=0, playing=true, dur=7000, timer=null, uiT=null, music=null, own=null, ownURL=null, t0=0, raf=0;
+  const el=fxOpen('ss',`
+    <div class="lbox t"></div><div class="lbox b"></div>
+    <div class="hud"><span class="rec"><i></i><span id="ssNo"></span></span><span>LUMORA · ${esc(title||'A film of your memories')}</span></div>
+    <div id="ssStage"></div>
+    <div class="sub" id="ssSub"></div>
+    <div class="prog" id="ssProg"></div>
+    <button class="ibtn fx-close" id="ssX" aria-label="ปิด">✕</button>
+    <div class="bar">
+      <button id="ssPrev" aria-label="ก่อนหน้า">${fxIcons.prev}</button>
+      <button id="ssPlay" aria-label="เล่น/หยุด">${fxIcons.pause}</button>
+      <button id="ssNext" aria-label="ถัดไป">${fxIcons.next}</button>
+      <button id="ssMusic" class="wide on" aria-label="เพลง">${fxIcons.music}&nbsp;Score</button>
+      <button id="ssOwn" class="wide" aria-label="เลือกเพลงจากเครื่อง">Your song</button>
+      <button id="ssSpeed" class="wide" aria-label="ความเร็ว">7s</button>
+      <button id="ssFull" aria-label="เต็มจอ">${fxIcons.full}</button>
+      <input type="file" id="ssFile" accept="audio/*" hidden>
+    </div>
+    <div class="title-card" id="ssTitle"><div><h2>${esc(title||'Your life,')}<br><em>${title?'a film.':'in frames.'}</em></h2><p>${list.length} frames · แตะหน้าจอเพื่อดูปุ่มควบคุม</p></div></div>`,
+  ()=>{clearTimeout(timer);clearTimeout(uiT);cancelAnimationFrame(raf);music&&music.stop();if(own){own.pause();URL.revokeObjectURL(ownURL)};document.fullscreenElement&&document.exitFullscreen?.().catch(()=>{});document.removeEventListener('keydown',keys)});
+  const stage=el.querySelector('#ssStage');
+  const showUI=()=>{el.classList.add('ui');clearTimeout(uiT);uiT=setTimeout(()=>el.classList.remove('ui'),2600)};
+  el.addEventListener('pointermove',showUI); el.addEventListener('pointerdown',e=>{if(!e.target.closest('button'))showUI()});
+  // music starts on the user's click that opened the slideshow (allowed by browsers)
+  music=new Ambient(); music.start();
+  const tick=()=>{const p=Math.min(1,(performance.now()-t0)/curDur());el.querySelector('#ssProg').style.width=((i+p)/list.length*100)+'%';raf=requestAnimationFrame(tick)};
+  let curVideo=null;
+  const curDur=()=>curVideo&&curVideo.duration?Math.min(curVideo.duration,30)*1000:dur;
+  async function show(n){
+    i=(n+list.length)%list.length; const m=list[i], u=await urls(m.id);
+    el.querySelector('#ssNo').textContent=`Frame ${pad2(i+1)} / ${pad2(list.length)}`;
+    const s=document.createElement('div'); s.className='slide kb';
+    const kb=['kb1','kb2','kb3'][(Math.random()*3)|0];
+    s.style.setProperty('--kb',kb); s.style.setProperty('--dur',(dur/1000+1.5)+'s');
+    curVideo=null;
+    if(m.type==='video'&&u.video){
+      s.innerHTML=`<div class="bg" style="background-image:url('${u.thumb}')"></div><video src="${u.video}" poster="${u.full}" playsinline ${music||own?'muted':''} autoplay></video>`;
+      curVideo=s.querySelector('video'); curVideo.onended=()=>playing&&show(i+1);
+    }else{
+      s.innerHTML=`<div class="bg" style="background-image:url('${u.thumb}')"></div><img src="${u.full}" alt="">`;
+    }
+    stage.append(s); requestAnimationFrame(()=>requestAnimationFrame(()=>s.classList.add('on')));
+    [...stage.children].slice(0,-1).forEach(o=>{o.classList.remove('on');setTimeout(()=>o.remove(),1500)});
+    const sub=el.querySelector('#ssSub'); sub.style.opacity=0;
+    setTimeout(()=>{sub.innerHTML=`${m.title?`<b>${esc(m.title)}</b>`:''}<span>${[fmtDate(m.date),m.place].filter(Boolean).map(esc).join(' · ')}</span>`;sub.style.opacity=1},700);
+    const nx=list[(i+1)%list.length]; urls(nx.id).then(x=>{if(nx.type!=='video'){const im=new Image();im.src=x.full}});
+    t0=performance.now(); clearTimeout(timer);
+    if(playing&&!curVideo) timer=setTimeout(()=>show(i+1),dur);
+    if(playing&&curVideo) timer=setTimeout(()=>show(i+1),30000);
+  }
+  function setPlay(p){playing=p;el.querySelector('#ssPlay').innerHTML=p?fxIcons.pause:fxIcons.play;clearTimeout(timer);
+    if(curVideo){p?curVideo.play().catch(()=>{}):curVideo.pause()}
+    if(p&&!curVideo){t0=performance.now();timer=setTimeout(()=>show(i+1),dur)}
+    if(own){p?own.play().catch(()=>{}):own.pause()}}
+  el.querySelector('#ssX').onclick=fxClose;
+  el.querySelector('#ssPrev').onclick=()=>show(i-1);
+  el.querySelector('#ssNext').onclick=()=>show(i+1);
+  el.querySelector('#ssPlay').onclick=()=>setPlay(!playing);
+  el.querySelector('#ssMusic').onclick=e=>{
+    if(music){music.stop();music=null;e.currentTarget.classList.remove('on')}
+    else{if(own){own.pause();own=null;el.querySelector('#ssOwn').classList.remove('on')}music=new Ambient();music.start();e.currentTarget.classList.add('on')}};
+  el.querySelector('#ssOwn').onclick=()=>el.querySelector('#ssFile').click();
+  el.querySelector('#ssFile').onchange=e=>{
+    const f=e.target.files[0]; if(!f) return;
+    music&&music.stop(); music=null; el.querySelector('#ssMusic').classList.remove('on');
+    if(own){own.pause();URL.revokeObjectURL(ownURL)}
+    ownURL=URL.createObjectURL(f); own=new Audio(ownURL); own.loop=true; own.volume=.8; own.play().catch(()=>{});
+    el.querySelector('#ssOwn').classList.add('on'); el.querySelector('#ssOwn').textContent='♪ '+f.name.replace(/\.[^.]+$/,'').slice(0,18);
+  };
+  const speeds=[4000,7000,10000];
+  el.querySelector('#ssSpeed').onclick=e=>{dur=speeds[(speeds.indexOf(dur)+1)%speeds.length];e.currentTarget.textContent=(dur/1000)+'s';if(playing&&!curVideo){clearTimeout(timer);t0=performance.now();timer=setTimeout(()=>show(i+1),dur)}};
+  el.querySelector('#ssFull').onclick=()=>{document.fullscreenElement?document.exitFullscreen?.():el.requestFullscreen?.().catch(()=>{})};
+  const keys=e=>{if(!fxEl||fxEl!==el)return;if(e.key===' '){e.preventDefault();setPlay(!playing)}if(e.key==='ArrowRight')show(i+1);if(e.key==='ArrowLeft')show(i-1)};
+  document.addEventListener('keydown',keys);
+  let sx=null; el.addEventListener('touchstart',e=>sx=e.touches[0].clientX,{passive:true});
+  el.addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>60)show(i+(dx<0?1:-1));sx=null});
+  setTimeout(()=>{const tc=el.querySelector('#ssTitle');tc.style.opacity=0;setTimeout(()=>tc.remove(),1300);show(0);tick()},2600);
+};
+
+/* ================= MAP ================= */
+window.openMap=async function(list){
+  list=(list||memories).slice();
+  const el=fxOpen('mapfx',`<div id="lmap"></div>
+    <div class="mhud"><h3>Memory <em>map.</em></h3><p id="mInfo">กำลังโหลดแผนที่…</p></div>
+    <button class="ibtn fx-close" id="mX" aria-label="ปิด">✕</button>`,()=>{try{map&&map.remove()}catch(e){}});
+  el.querySelector('#mX').onclick=fxClose;
+  let map=null;
+  try{
+    await loadCSS('https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css');
+    await loadJS('https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js');
+  }catch(e){el.querySelector('#mInfo').textContent='โหลดแผนที่ไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่';return}
+  if(fxEl!==el) return;
+  const light=document.documentElement.dataset.theme==='light';
+  map=L.map(el.querySelector('#lmap'),{zoomControl:false,attributionControl:true}).setView([13.75,100.5],5);
+  L.control.zoom({position:'bottomright'}).addTo(map);
+  L.tileLayer(`https://{s}.basemaps.cartocdn.com/${light?'light_all':'dark_all'}/{z}/{x}/{y}{r}.png`,{
+    maxZoom:19,subdomains:'abcd',attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>'}).addTo(map);
+  await signMany(list);
+  const layer=L.layerGroup().addTo(map); const bounds=[];
+  const info=el.querySelector('#mInfo');
+  const noPlace=list.filter(m=>!m.place);
+  const draw=()=>{
+    layer.clearLayers(); bounds.length=0;
+    const groups=new Map();
+    list.filter(m=>m.lat!=null&&m.lng!=null).forEach(m=>{const k=m.lat.toFixed(3)+','+m.lng.toFixed(3);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(m)});
+    groups.forEach(ms=>{
+      const m0=ms[0], u=urlCache.get(m0.id)||{};
+      const icon=L.divIcon({className:'',html:`<div class="pin" style="background-image:url('${u.thumb||''}')">${ms.length>1?`<b>${ms.length}</b>`:''}</div>`,iconSize:[54,54],iconAnchor:[27,27]});
+      const mk=L.marker([m0.lat,m0.lng],{icon,draggable:true}).addTo(layer);
+      const places=[...new Set(ms.map(x=>x.place).filter(Boolean))];
+      mk.bindPopup(`<div class="pp"><h4>${esc(places[0]||'Untitled place')}</h4><small>${ms.length} FRAME${ms.length>1?'S':''}</small>
+        <div class="strip">${ms.map(x=>`<img src="${(urlCache.get(x.id)||{}).thumb||''}" data-mopen="${x.id}" alt="${esc(x.title)}">`).join('')}</div>
+        <div class="hint">ลากหมุดเพื่อแก้ตำแหน่ง</div></div>`,{maxWidth:320});
+      mk.on('dragend',async()=>{
+        const p=mk.getLatLng();
+        if(!confirm(`ย้ายตำแหน่ง "${places[0]||'สถานที่นี้'}" (${ms.length} รายการ) มาที่จุดนี้?`)){draw();return}
+        for(const x of ms){x.lat=p.lat;x.lng=p.lng;try{await cloudUpdate(x)}catch(e){}}
+        if(places[0]){geoCache[places[0]]={lat:p.lat,lng:p.lng};try{localStorage.setItem(GEO_KEY,JSON.stringify(geoCache))}catch(e){}}
+        toast('บันทึกตำแหน่งใหม่แล้ว'); draw();
+      });
+      bounds.push([m0.lat,m0.lng]);
+    });
+    const pinned=list.filter(m=>m.lat!=null).length;
+    info.innerHTML=`${pinned} ความทรงจำบนแผนที่ · ${groups.size} สถานที่`+
+      (noPlace.length?`<br><span style="color:var(--faint)">${noPlace.length} รายการยังไม่ได้ใส่สถานที่ (เพิ่มได้ที่ปุ่ม Edit)</span>`:'');
+    return groups.size;
+  };
+  el.addEventListener('click',e=>{const t=e.target.closest('[data-mopen]');if(t)openLB(t.dataset.mopen,list)});
+  draw(); if(bounds.length) map.fitBounds(bounds,{padding:[80,80],maxZoom:12});
+  // geocode memories that have a place name but no coordinates yet
+  const todo=list.filter(m=>m.place&&(m.lat==null||m.lng==null));
+  let found=0;
+  for(let k=0;k<todo.length;k++){
+    if(fxEl!==el) return;
+    const m=todo[k]; info.innerHTML=`กำลังหาตำแหน่ง "${esc(m.place)}" (${k+1}/${todo.length})…`;
+    const g=await geoFor(m.place);
+    if(g){m.lat=g.lat;m.lng=g.lng;found++;try{await cloudUpdate(m)}catch(e){}}
+  }
+  if(fxEl!==el) return;
+  draw(); if(todo.length&&bounds.length) map.fitBounds(bounds,{padding:[80,80],maxZoom:12});
+  const miss=todo.length-found;
+  if(miss>0) info.innerHTML+=`<br><span style="color:var(--faint)">หาตำแหน่งไม่เจอ ${miss} รายการ ลองแก้ชื่อสถานที่ให้ชัดขึ้น เช่น "ดอยอินทนนท์ เชียงใหม่"</span>`;
+};
+
+/* ================= YEAR IN REVIEW ================= */
+window.openReview=async function(yearSel){
+  const years=[...new Set(memories.map(m=>m.date?.slice(0,4)).filter(Boolean))].sort().reverse();
+  if(!years.length) return toast('ยังไม่มีความทรงจำที่ระบุวันที่');
+  const Y=yearSel&&years.includes(yearSel)?yearSel:years[0];
+  const list=memories.filter(m=>m.date?.startsWith(Y)).sort((a,b)=>a.date.localeCompare(b.date)||a.created-b.created);
+  await signMany(list);
+  const th=m=>(urlCache.get(m.id)||{}).thumb||'';
+  const full=m=>(urlCache.get(m.id)||{}).full||th(m);
+  const byMonth=Array(12).fill(0); list.forEach(m=>byMonth[+m.date.slice(5,7)-1]++);
+  const maxM=Math.max(...byMonth), topM=byMonth.indexOf(maxM);
+  const placeMap=new Map(); list.forEach(m=>{if(m.place){if(!placeMap.has(m.place))placeMap.set(m.place,[]);placeMap.get(m.place).push(m)}});
+  const topPlaces=[...placeMap.entries()].sort((a,b)=>b[1].length-a[1].length).slice(0,5);
+  const albums=new Set(list.map(m=>m.album).filter(Boolean));
+  const loved=list.filter(m=>m.fav); const lovedShow=(loved.length?loved:list.slice().sort(()=>Math.random()-.5)).slice(0,6);
+  const videos=list.filter(m=>m.type==='video').length;
+  const active=byMonth.filter(Boolean).length;
+  const first=list[0], last=list[list.length-1];
+  const collage=list.slice().sort(()=>Math.random()-.5).slice(0,12);
+  const el=fxOpen('yrv',`
+    <button class="ibtn fx-close" id="yX" aria-label="ปิด">✕</button>
+    <section class="cover">
+      <div class="collage">${collage.map(m=>`<div style="background-image:url('${th(m)}')"></div>`).join('')}</div>
+      <div class="eyebrow rv" style="justify-content:center">Year in Review</div>
+      <div class="big rv d1">${Y}</div>
+      <h2 class="rv d2" style="margin-top:20px">Your year, <em>in frames.</em></h2>
+      <div class="th rv d3">สรุปความทรงจำปี ${+Y+543}</div>
+      ${years.length>1?`<div class="yearpick rv d4">${years.map(y=>`<button class="${y===Y?'on':''}" data-yr="${y}">${y}</button>`).join('')}</div>`:''}
+      <div class="scrollhint">SCROLL ↓</div>
+    </section>
+    <section>
+      <div class="eyebrow rv">By the numbers</div>
+      <h2 class="rv d1">A year worth <em>remembering.</em></h2>
+      <div class="nums">
+        <div class="rv d1"><b data-count="${list.length}">0</b><span>Frames</span><small>ความทรงจำทั้งหมด</small></div>
+        <div class="rv d2"><b data-count="${placeMap.size}">0</b><span>Places</span><small>สถานที่</small></div>
+        <div class="rv d2"><b data-count="${active}">0</b><span>Months</span><small>เดือนที่มีความทรงจำ</small></div>
+        <div class="rv d3"><b data-count="${albums.size}">0</b><span>Albums</span><small>อัลบั้ม</small></div>
+        <div class="rv d3"><b data-count="${loved.length}">0</b><span>Loved</span><small>รายการโปรด</small></div>
+        <div class="rv d4"><b data-count="${videos}">0</b><span>Videos</span><small>วิดีโอ</small></div>
+      </div>
+    </section>
+    <section>
+      <div class="eyebrow rv">Month by month</div>
+      <h2 class="rv d1"><em>${EN_M[topM]}</em> was your busiest month.</h2>
+      <div class="th rv d2">${TH_M[topM]} มีความทรงจำมากที่สุด ${maxM} รายการ</div>
+      <div class="chart rv d2">${byMonth.map((c,k)=>`<div class="col"><div class="bar${k===topM?' top':''}" data-h="${maxM?Math.max(c?6:2,c/maxM*100):2}">${c?`<i>${c}</i>`:''}</div><span>${EN_M[k].slice(0,3).toUpperCase()}</span></div>`).join('')}</div>
+    </section>
+    ${topPlaces.length?`<section>
+      <div class="eyebrow rv">Where you've been</div>
+      <h2 class="rv d1">Places that <em>held you.</em></h2>
+      <div class="places">${topPlaces.map(([p,ms],k)=>`<div class="pl rv d${Math.min(4,k+1)}"><span class="n">${pad2(k+1)}</span><img src="${th(ms[0])}" alt=""><b>${esc(p)}</b><span>${ms.length} FRAMES</span></div>`).join('')}</div>
+    </section>`:''}
+    <section>
+      <div class="eyebrow rv">${loved.length?'Most loved':'Highlights'}</div>
+      <h2 class="rv d1">The moments you <em>${loved.length?'loved.':'kept.'}</em></h2>
+      <div class="loved">${lovedShow.map((m,k)=>`<div class="rv d${Math.min(4,k%3+1)}" style="background-image:url('${full(m)}')" data-yopen="${m.id}" title="${esc(m.title)}"></div>`).join('')}</div>
+    </section>
+    <section>
+      <div class="eyebrow rv">Opening &amp; closing scene</div>
+      <h2 class="rv d1">From the first frame <em>to the last.</em></h2>
+      <div class="pair">
+        <div class="fr rv d2" data-yopen="${first.id}"><div style="background-image:url('${full(first)}')"></div><small>First frame · ${fmtShort(first.date)}</small><h4>${esc(first.title)||'Untitled'}</h4><p>${esc(first.place||'')}</p></div>
+        <div class="fr rv d3" data-yopen="${last.id}"><div style="background-image:url('${full(last)}')"></div><small>Last frame · ${fmtShort(last.date)}</small><h4>${esc(last.title)||'Untitled'}</h4><p>${esc(last.place||'')}</p></div>
+      </div>
+    </section>
+    <section class="end">
+      <div class="eyebrow rv" style="justify-content:center">Fin.</div>
+      <h2 class="rv d1">Here's to <em>${+Y+1}.</em></h2>
+      <div class="th rv d2">ขอให้ปีหน้ามีเรื่องราวดีๆ ให้เก็บอีกเยอะ</div>
+      <div class="btns rv d3"><button class="pill solid" id="yPlay"><span>▶ Play ${Y} as a film</span></button><button class="pill line" id="yClose"><span>Close</span></button></div>
+    </section>`);
+  el.querySelector('#yX').onclick=fxClose; el.querySelector('#yClose').onclick=fxClose;
+  el.querySelector('#yPlay').onclick=()=>{fxClose();openSlideshow(list,`${Y}`)};
+  el.querySelectorAll('[data-yr]').forEach(b=>b.onclick=()=>openReview(b.dataset.yrv));
+  el.addEventListener('click',e=>{const t=e.target.closest('[data-yopen]');if(t)openLB(t.dataset.yopen,list)});
+  const io=new IntersectionObserver(es=>es.forEach(en=>{
+    if(!en.isIntersecting) return; const s=en.target; if(s.classList.contains('in')) return; s.classList.add('in');
+    s.querySelectorAll('[data-count]').forEach(b=>countUp(b,+b.dataset.count));
+    s.querySelectorAll('.bar[data-h]').forEach((b,k)=>setTimeout(()=>b.style.height=b.dataset.h+'%',200+k*60));
+  }),{root:el,threshold:.35});
+  el.querySelectorAll('section').forEach(s=>io.observe(s));
+};
+
+/* ================= SHARE ALBUMS ================= */
+const shareURL=t=>`${appBase}share.html#t=${t}`;
+async function getShares(){const {data,error}=await sb.from('shares').select('*').eq('revoked',false).order('created_at',{ascending:false});if(error)throw error;return data}
+window.openShare=async function(albumName){
+  const albums=[...new Set(memories.map(m=>m.album).filter(Boolean))].sort();
+  if(!albumName){
+    if(!albums.length) return toast('ยังไม่มีอัลบั้ม ใส่ชื่ออัลบั้มให้รูปก่อน (ปุ่ม Edit)');
+    modal(`<div class="mhead"><div><h3>Share an <em>album.</em></h3><small>เลือกอัลบั้มที่จะแชร์ คนที่มีลิงก์จะดูได้โดยไม่ต้องสมัคร</small></div><button class="ibtn" data-close aria-label="ปิด">✕</button></div>
+      <div class="mbody"><div class="apick">${albums.map(a=>`<button data-pick="${esc(a)}">${esc(a)} <span style="color:var(--dim);font-size:12px">· ${memories.filter(m=>m.album===a).length}</span></button>`).join('')}</div></div>
+      <div class="mfoot"><button class="pill line" id="mgr"><span>ลิงก์ที่แชร์ไว้</span></button></div>`);
+    $('#ov').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(b)openShare(b.dataset.pick)});
+    $('#mgr').onclick=openShareManager;
+    return;
+  }
+  let share;
+  try{
+    const {data}=await sb.from('shares').select('*').eq('album',albumName).eq('revoked',false).limit(1);
+    share=data&&data[0];
+    if(!share){const r=await sb.from('shares').insert({album:albumName,title:albumName}).select().single();if(r.error)throw r.error;share=r.data}
+  }catch(e){console.error(e);return toast('สร้างลิงก์ไม่สำเร็จ ลองใหม่อีกครั้ง')}
+  const url=shareURL(share.token), n=memories.filter(m=>m.album===albumName).length;
+  modal(`<div class="mhead"><div><h3>Share <em>${esc(albumName)}.</em></h3><small>${n} ความทรงจำ · คนที่มีลิงก์นี้ดูได้ (ดูอย่างเดียว แก้ไขไม่ได้)</small></div><button class="ibtn" data-close aria-label="ปิด">✕</button></div>
+    <div class="mbody">
+      <div class="sharebox"><input id="shUrl" value="${esc(url)}" readonly><button class="pill solid sm" id="shCopy"><span>Copy</span></button></div>
+      <p class="th-sub" style="font-size:13px">รูปที่เพิ่มเข้าอัลบั้มนี้ภายหลังจะแสดงในลิงก์เดิมอัตโนมัติ · ยกเลิกลิงก์ได้ทุกเมื่อ</p>
+    </div>
+    <div class="mfoot">
+      <button class="pill line" id="shRevoke" style="margin-right:auto;color:var(--rose)"><span>ยกเลิกลิงก์</span></button>
+      <a class="pill line" href="${esc(url)}" target="_blank" rel="noopener"><span>Preview</span></a>
+      ${navigator.share?`<button class="pill solid" id="shNative"><span>Share…</span></button>`:''}
+    </div>`);
+  $('#shCopy').onclick=async()=>{try{await navigator.clipboard.writeText(url)}catch(e){$('#shUrl').select();document.execCommand('copy')}toast('คัดลอกลิงก์แล้ว')};
+  if($('#shNative')) $('#shNative').onclick=()=>navigator.share({title:`${albumName} — LUMORA`,text:`อัลบั้ม "${albumName}" จาก LUMORA`,url}).catch(()=>{});
+  $('#shRevoke').onclick=async()=>{
+    if(!confirm('ยกเลิกลิงก์นี้? คนที่มีลิงก์จะเปิดดูไม่ได้อีก')) return;
+    const {error}=await sb.from('shares').update({revoked:true}).eq('id',share.id);
+    if(error) return toast('ยกเลิกไม่สำเร็จ'); closeModal(); toast('ยกเลิกลิงก์แล้ว');
+  };
+};
+async function openShareManager(){
+  $('#umenu')?.classList.add('hidden');
+  let list=[]; try{list=await getShares()}catch(e){return toast('โหลดรายการไม่สำเร็จ')}
+  modal(`<div class="mhead"><div><h3>Shared <em>links.</em></h3><small>ลิงก์อัลบั้มที่แชร์อยู่</small></div><button class="ibtn" data-close aria-label="ปิด">✕</button></div>
+    <div class="mbody">${list.length?`<div class="slist">${list.map(s=>`<div class="it"><div style="flex:1"><b>${esc(s.album)}</b><small>สร้างเมื่อ ${fmtDate(s.created_at.slice(0,10))}</small></div>
+      <button class="pill line sm" data-copy="${esc(shareURL(s.token))}"><span>Copy</span></button><button class="pill line sm" data-revoke="${s.id}" style="color:var(--rose)"><span>ยกเลิก</span></button></div>`).join('')}</div>`
+      :`<p class="th-sub">ยังไม่มีลิงก์ที่แชร์อยู่</p>`}</div>
+    <div class="mfoot"><button class="pill solid" id="newShare"><span>+ แชร์อัลบั้ม</span></button></div>`);
+  $('#newShare').onclick=()=>openShare();
+  $('#ov').addEventListener('click',async e=>{
+    const c=e.target.closest('[data-copy]'); if(c){try{await navigator.clipboard.writeText(c.dataset.copy)}catch(err){}toast('คัดลอกลิงก์แล้ว');return}
+    const r=e.target.closest('[data-revoke]');
+    if(r&&confirm('ยกเลิกลิงก์นี้?')){const {error}=await sb.from('shares').update({revoked:true}).eq('id',r.dataset.revoke);if(!error){toast('ยกเลิกลิงก์แล้ว');openShareManager()}}
+  });
+}
+window.openShareManager=openShareManager;
+
+/* ================= INSTALL (PWA) ================= */
+let deferredPrompt=null;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;$('#menuInstall')?.classList.remove('hidden')});
+function iosLike(){return /iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
+function showIosHint(force){
+  if(standalone()) return toast('เปิดเป็นแอปอยู่แล้ว');
+  if(!force){try{if(localStorage.getItem('lumora-ihint'))return}catch(e){}}
+  document.querySelector('.ihint')?.remove();
+  const d=document.createElement('div'); d.className='ihint';
+  d.innerHTML=`<b>Install LUMORA</b>ติดตั้งเป็นแอปบนหน้าจอโฮม: กดปุ่มแชร์ ${fxIcons.iosShare} ของ Safari แล้วเลือก <b style="display:inline;font-family:var(--thai);font-size:13.5px;font-weight:500">"เพิ่มไปยังหน้าจอโฮม"</b><br><span style="color:var(--dim);font-size:12px">เปิดครั้งแรกในแอปต้องล็อกอินอีกครั้ง</span><button class="x" aria-label="ปิด">✕</button>`;
+  d.querySelector('.x').onclick=()=>{d.remove();try{localStorage.setItem('lumora-ihint','1')}catch(e){}};
+  document.body.append(d);
+}
+window.installApp=async function(){
+  $('#umenu')?.classList.add('hidden');
+  if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;return}
+  if(iosLike()) return showIosHint(true);
+  toast(standalone()?'เปิดเป็นแอปอยู่แล้ว':'ใช้เมนูเบราว์เซอร์ › ติดตั้งแอป / Add to Home Screen');
+};
+if(iosLike()&&!standalone()) setTimeout(()=>showIosHint(false),4000);
+
+/* ================= WIRE UP UI ================= */
+(function wire(){
+  // archive "views" row
+  const sh=document.querySelector('.archive .sechead');
+  const v=document.createElement('div'); v.className='views';
+  v.innerHTML=`<button class="pill solid" data-fx="play"><span>${fxIcons.play} Play film</span></button>
+    <button class="pill line" data-fx="map"><span>${fxIcons.map} Map</span></button>
+    <button class="pill line" data-fx="review"><span>${fxIcons.star} Year in review</span></button>
+    <button class="pill line" data-fx="share"><span>${fxIcons.share} Share album</span></button>`;
+  sh.append(v);
+  v.addEventListener('click',e=>{
+    const b=e.target.closest('[data-fx]'); if(!b) return;
+    const a=b.dataset.fx;
+    if(a==='play') openSlideshow(filtered(), album||(year?year:''));
+    if(a==='map') openMap(filtered());
+    if(a==='review') openReview(year||undefined);
+    if(a==='share') openShare(album||undefined);
+  });
+  // user menu extras
+  const um=$('#umenu'), lo=$('#logoutBtn');
+  const mk=(id,icon,label,fn,hidden)=>{const b=document.createElement('button');b.id=id;b.innerHTML=icon+label;b.onclick=fn;if(hidden)b.classList.add('hidden');um.insertBefore(b,lo)};
+  mk('menuShares',fxIcons.share,'ลิงก์อัลบั้มที่แชร์',openShareManager);
+  mk('menuReview',fxIcons.star,'Year in Review',()=>{um.classList.add('hidden');openReview()});
+  mk('menuInstall','<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>','ติดตั้งเป็นแอป',installApp,standalone());
+})();

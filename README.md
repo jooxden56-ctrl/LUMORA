@@ -31,5 +31,13 @@ Authentication → URL Configuration
 - Site URL: `https://jooxden56-ctrl.github.io/LUMORA/`
 - Redirect URLs: `https://jooxden56-ctrl.github.io/LUMORA/**`
 
+## ฟีเจอร์เพิ่มเติม (features.js)
+- **วิดีโอสั้น**: ไฟล์ละไม่เกิน 50MB ระบบทำภาพปกให้อัตโนมัติ
+- **สไลด์โชว์**: เต็มจอแบบภาพยนตร์ มีเพลงบรรเลงที่สร้างในเบราว์เซอร์ หรือเลือกเพลงจากเครื่องได้ (ไม่อัปโหลดเพลงขึ้นเซิร์ฟเวอร์)
+- **แผนที่**: Leaflet + CARTO หาพิกัดจากชื่อสถานที่ผ่าน OpenStreetMap Nominatim ลากหมุดเพื่อแก้ตำแหน่งได้
+- **Year in Review**: สรุปความทรงจำรายปี
+- **แชร์อัลบั้ม**: ตาราง `shares` + RPC `get_shared(token)` หน้าดู `share.html#t=TOKEN`
+- **PWA**: `manifest.webmanifest`, `sw.js`, ไอคอนในโฟลเดอร์ `icons/`
+
 ## แผนต่อไป
 - แชร์อัลบั้มให้คนอื่นดู

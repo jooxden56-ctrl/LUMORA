@@ -5,7 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>LUMORA — Your Archive</title>
 <meta name="theme-color" content="#060505">
-<script>try{const t=localStorage.getItem("lumora-theme")||"dark";document.documentElement.dataset.theme=t;document.querySelector('meta[name=theme-color]').content=t==="light"?"#f3eee6":"#060505"}catch(e){}</script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LUMORA">
+<script>try{const t=localStorage.getItem("lumora-theme")||"dark";document.documentElement.dataset.theme=t;document.querySelector('meta[name=theme-color]').content=t==="light"?"#f3eee6":"#060505"}catch(e){}
+if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Oswald:wght@300;400;500&family=JetBrains+Mono:wght@300;400&family=IBM+Plex+Sans+Thai:wght@300;400;500&display=swap" rel="stylesheet">
@@ -159,6 +168,7 @@ header.scrolled .bar{background:var(--bar-bg);backdrop-filter:blur(20px) saturat
 /* ===== ARCHIVE ===== */
 .archive{padding:8vh var(--pad) 140px;position:relative}
 .sechead{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:28px}
+.sechead .th-sub{flex-basis:100%;order:3;margin-top:-8px}
 .sechead h2{font-family:var(--display);font-weight:300;font-size:clamp(40px,5vw,72px);line-height:.95}
 .sechead h2 em{font-style:italic;color:var(--amber2)}
 .toolbar{position:sticky;top:72px;z-index:20;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 0;margin-bottom:10px;transition:.3s}
@@ -199,6 +209,11 @@ header.scrolled .bar{background:var(--bar-bg);backdrop-filter:blur(20px) saturat
 .card:hover .meta,.card:focus-visible .meta{transform:none;opacity:1}
 .card .meta h4{font-family:var(--display);font-weight:400;font-size:20px;line-height:1.1}
 .card .meta p{font-family:var(--mono);font-size:10.5px;color:rgba(255,255,255,.72);margin-top:5px;letter-spacing:.08em}
+.vbadge{position:absolute;left:12px;top:12px;z-index:3;display:flex;align-items:center;gap:6px;padding:5px 10px 5px 8px;border-radius:999px;background:rgba(0,0,0,.5);backdrop-filter:blur(8px);color:#fff;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em}
+.vbadge svg{width:11px;height:11px}
+.dcard .vbadge{left:auto;right:18px;top:18px}
+.lb video{max-width:100%;max-height:calc(100vh - 80px);border-radius:8px;box-shadow:0 40px 80px rgba(0,0,0,.8);position:relative;background:#000;animation:lbIn .7s var(--ease)}
+@media (max-width:980px){.lb video{max-height:52vh}}
 .fav{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.4);backdrop-filter:blur(8px);opacity:0;transform:scale(.8);transition:.35s var(--ease);z-index:3}
 .card:hover .fav,.fav.on{opacity:1;transform:none}
 .fav.on svg{fill:var(--rose);stroke:var(--rose)}
@@ -281,6 +296,10 @@ input[type=date].inp{color-scheme:dark}
   .swipe-tip{bottom:-14px}
 }
 @media (max-width:560px){
+  .ghead{flex-wrap:wrap;gap:4px 12px}
+  .ghead .rule{display:none}
+  .ghead small{flex-basis:100%;order:5}
+  .ghead .ct{margin-left:auto}
   header{padding:10px 12px 0}
   .bar{height:48px;padding:0 5px 0 16px}
   .brand{font-size:12px;letter-spacing:.42em}
@@ -326,7 +345,7 @@ input[type=date].inp{color-scheme:dark}
   <div class="copy">
     <div class="eyebrow" id="greet">Now showing</div>
     <h1><span class="ln"><span>Your life,</span></span><span class="ln"><span>in <em>frames.</em></span></span></h1>
-    <div class="th-sub">ปัดการ์ดเพื่อย้อนดูความทรงจำ · กดที่การ์ดเพื่อดูเต็มจอ</div>
+    <div class="th-sub">ปัดการ์ดเพื่อย้อนดูความทรงจำ · กดที่การ์ดเพื่อดูเต็มจอ · เพิ่มได้ทั้งรูปและวิดีโอ</div>
     <div class="now" id="now"></div>
     <div id="otd"></div>
     <div class="stats" id="stats"></div>
@@ -368,7 +387,7 @@ input[type=date].inp{color-scheme:dark}
 </div>
 
 <button class="fab" id="fab" aria-label="เพิ่มความทรงจำ"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg></button>
-<input type="file" id="file" accept="image/*" multiple hidden>
+<input type="file" id="file" accept="image/*,video/*" multiple hidden>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
 <div id="layer"></div>
 
@@ -413,12 +432,12 @@ const BUCKET='memories', SIGN_TTL=3600;
 const fresh=c=>c&&Date.now()-c.t<(SIGN_TTL-300)*1000;
 async function signMany(ms){
   const need=ms.filter(m=>m&&!fresh(urlCache.get(m.id)));
-  for(let i=0;i<need.length;i+=100){
-    const chunk=need.slice(i,i+100), paths=[];
-    chunk.forEach(m=>paths.push(m.thumb_path||m.image_path,m.image_path));
+  for(let i=0;i<need.length;i+=60){
+    const chunk=need.slice(i,i+60), paths=[];
+    chunk.forEach(m=>paths.push(m.thumb_path||m.image_path,m.image_path,m.video_path||m.image_path));
     const {data,error}=await sb.storage.from(BUCKET).createSignedUrls(paths,SIGN_TTL);
     if(error){console.error(error);continue}
-    chunk.forEach((m,k)=>urlCache.set(m.id,{thumb:data[k*2]?.signedUrl,full:data[k*2+1]?.signedUrl,t:Date.now()}));
+    chunk.forEach((m,k)=>urlCache.set(m.id,{thumb:data[k*3]?.signedUrl,full:data[k*3+1]?.signedUrl,video:m.video_path?data[k*3+2]?.signedUrl:null,t:Date.now()}));
   }
 }
 async function urls(id){
@@ -427,27 +446,38 @@ async function urls(id){
   await signMany([m]); return urlCache.get(id)||{};
 }
 const fromRow=r=>({id:r.id,title:r.title||'',date:r.taken_on||'',place:r.place||'',album:r.album||'',story:r.story||'',tags:r.tags||[],
-  fav:!!r.favorite,w:r.width,h:r.height,image_path:r.image_path,thumb_path:r.thumb_path,created:Date.parse(r.created_at)||0});
-const toRow=m=>({title:m.title||null,taken_on:m.date||null,place:m.place||null,album:m.album||null,story:m.story||null,tags:m.tags||[],favorite:!!m.fav});
+  fav:!!r.favorite,w:r.width,h:r.height,image_path:r.image_path,thumb_path:r.thumb_path,created:Date.parse(r.created_at)||0,
+  type:r.media_type||'image',video_path:r.video_path||null,duration:r.duration||0,lat:r.lat??null,lng:r.lng??null});
+const toRow=m=>({title:m.title||null,taken_on:m.date||null,place:m.place||null,album:m.album||null,story:m.story||null,tags:m.tags||[],favorite:!!m.fav,lat:m.lat??null,lng:m.lng??null});
 async function cloudLoad(){
   const {data,error}=await sb.from('memories').select('*').order('taken_on',{ascending:false,nullsFirst:false});
   if(error) throw error; return data.map(fromRow);
 }
-async function cloudAdd(meta,fullBlob,thumbBlob,w,h){
+async function cloudAdd(meta,fullBlob,thumbBlob,w,h,video){
   const id=crypto.randomUUID(), base=`${currentUser.id}/${id}`;
-  const up=(path,blob)=>sb.storage.from(BUCKET).upload(path,blob,{contentType:'image/jpeg',cacheControl:'31536000',upsert:false});
-  const [a,b]=await Promise.all([up(base+'.jpg',fullBlob),up(base+'_thumb.jpg',thumbBlob)]);
-  if(a.error||b.error){sb.storage.from(BUCKET).remove([base+'.jpg',base+'_thumb.jpg']);throw a.error||b.error}
-  const {data,error}=await sb.from('memories').insert({id,...toRow(meta),image_path:base+'.jpg',thumb_path:base+'_thumb.jpg',width:w,height:h}).select().single();
-  if(error){sb.storage.from(BUCKET).remove([base+'.jpg',base+'_thumb.jpg']);throw error}
+  const up=(path,blob,type)=>sb.storage.from(BUCKET).upload(path,blob,{contentType:type||'image/jpeg',cacheControl:'31536000',upsert:false});
+  const paths=[base+'.jpg',base+'_thumb.jpg'];
+  const jobs=[up(paths[0],fullBlob),up(paths[1],thumbBlob)];
+  let vpath=null;
+  if(video){
+    const ext=(video.file.name.split('.').pop()||'mp4').toLowerCase().replace(/[^a-z0-9]/g,'')||'mp4';
+    vpath=`${base}_video.${ext}`; paths.push(vpath);
+    jobs.push(up(vpath,video.file,video.file.type||'video/mp4'));
+  }
+  const res=await Promise.all(jobs); const bad=res.find(r=>r.error);
+  if(bad){sb.storage.from(BUCKET).remove(paths);throw bad.error}
+  const row={id,...toRow(meta),image_path:paths[0],thumb_path:paths[1],width:w,height:h};
+  if(video) Object.assign(row,{media_type:'video',video_path:vpath,duration:video.duration||null});
+  const {data,error}=await sb.from('memories').insert(row).select().single();
+  if(error){sb.storage.from(BUCKET).remove(paths);throw error}
   const m=fromRow(data);
-  urlCache.set(id,{thumb:URL.createObjectURL(thumbBlob),full:URL.createObjectURL(fullBlob),t:Date.now()});
+  urlCache.set(id,{thumb:URL.createObjectURL(thumbBlob),full:URL.createObjectURL(fullBlob),video:video?URL.createObjectURL(video.file):null,t:Date.now()});
   return m;
 }
 async function cloudUpdate(m){const {error}=await sb.from('memories').update(toRow(m)).eq('id',m.id);if(error)throw error}
 async function cloudDelete(m){
   const {error}=await sb.from('memories').delete().eq('id',m.id); if(error) throw error;
-  await sb.storage.from(BUCKET).remove([m.image_path,m.thumb_path].filter(Boolean));
+  await sb.storage.from(BUCKET).remove([m.image_path,m.thumb_path,m.video_path].filter(Boolean));
 }
 /* sync status pill */
 function syncPill(text,done){
@@ -489,6 +519,26 @@ const ICON={
 };
 
 /* ============ IMAGE PROCESSING ============ */
+const MAX_VIDEO=50*1024*1024;
+const isVideo=f=>f.type.startsWith('video/')||/\.(mp4|mov|m4v|webm)$/i.test(f.name);
+function videoPoster(file){
+  return new Promise((res,rej)=>{
+    const v=document.createElement('video'); v.muted=true; v.playsInline=true; v.preload='metadata';
+    const url=URL.createObjectURL(file); v.src=url;
+    let done=false; const fail=e=>{if(done)return;done=true;URL.revokeObjectURL(url);rej(e||new Error('video'))};
+    setTimeout(()=>fail(new Error('timeout')),15000);
+    v.onerror=()=>fail(new Error('decode'));
+    v.onloadedmetadata=()=>{v.currentTime=Math.min(1,(v.duration||2)/3)};
+    v.onseeked=async()=>{
+      if(done)return;
+      const draw=(max,q)=>{const sc=Math.min(1,max/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement('canvas');
+        c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+        return new Promise(r=>c.toBlob(b=>r({blob:b,w:c.width,h:c.height}),'image/jpeg',q))};
+      try{const full=await draw(1920,.88), thumb=await draw(800,.84);done=true;URL.revokeObjectURL(url);res({full,thumb,duration:v.duration||0})}catch(e){fail(e)}
+    };
+  });
+}
+const fmtDur=s=>s?`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}`:'';
 function loadImg(file){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)})}
 function resize(img,max,q){
   const s=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
@@ -562,7 +612,7 @@ async function renderDeck(reset){
     const m=want[i]; let el=existing.get(m.id);
     if(!el){
       el=document.createElement('div'); el.className='dcard'; el.dataset.id=m.id;
-      el.innerHTML=`<img alt=""><div class="shine"></div><span class="stamp">${fmtShort(m.date)}</span><div class="cap"><b>${esc(m.title)||'Untitled'}</b><span>${String(deck.indexOf(m)+1).padStart(2,'0')}</span></div>`;
+      el.innerHTML=`<img alt=""><div class="shine"></div><span class="stamp">${fmtShort(m.date)}</span>${m.type==='video'?`<span class="vbadge">${ICON.play}${fmtDur(m.duration)}</span>`:''}<div class="cap"><b>${esc(m.title)||'Untitled'}</b><span>${String(deck.indexOf(m)+1).padStart(2,'0')}</span></div>`;
       const s=posStyle(VISIBLE); el.style.transform=s.t; el.style.opacity=0;
       box.append(el);
       urls(m.id).then(u=>{el.querySelector('img').src=u.thumb});
@@ -629,6 +679,7 @@ function renderNow(m){
       <button class="ibtn" data-deck="next" aria-label="ถัดไป">${ICON.r}</button>
       <button class="ibtn" data-deck="auto" aria-label="เล่นอัตโนมัติ">${auto?ICON.pause:ICON.play}</button>
       <div class="autobar"><i id="autobar"></i></div>
+      <button class="pill line sm" onclick="openSlideshow()" style="margin-left:6px"><span>▶ Film</span></button>
     </div></div>`;
 }
 function setAmbient(src){
@@ -701,7 +752,7 @@ function renderGrid(){
     html+=`<section class="group"><div class="ghead">${head}<span class="rule"></span><span class="ct">${pad2(items.length)} FRAMES</span></div><div class="grid ${gridMode==='compact'?'compact':''}">`;
     for(const m of items){
       html+=`<article class="card" tabindex="0" data-open="${m.id}">
-        <img data-thumb="${m.id}" alt="${esc(m.title)}" width="${m.w||400}" height="${m.h||300}" loading="lazy"><div class="shine"></div>
+        <img data-thumb="${m.id}" alt="${esc(m.title)}" width="${m.w||400}" height="${m.h||300}" loading="lazy"><div class="shine"></div>${m.type==='video'?`<span class="vbadge">${ICON.play}${fmtDur(m.duration)}</span>`:''}
         <button class="fav ${m.fav?'on':''}" data-fav="${m.id}" aria-label="รายการโปรด">${ICON.heart}</button>
         <div class="meta"><h4>${esc(m.title)||'Untitled'}</h4><p>${[fmtShort(m.date),m.place].filter(Boolean).map(esc).join(' · ')}</p></div>
       </article>`;
@@ -733,10 +784,14 @@ function pickFiles(){$('#file').click()}
 $('#file').onchange=e=>{if(e.target.files.length)openAdd([...e.target.files]);e.target.value=''};
 
 async function openAdd(files){
-  files=files.filter(f=>f.type.startsWith('image/'));
-  if(!files.length) return toast('รองรับเฉพาะไฟล์รูปภาพ');
-  const previews=files.slice(0,14).map((f,i)=>`<img src="${URL.createObjectURL(f)}" style="animation-delay:${i*50}ms">`).join('');
-  const exd=await exifDate(files[0]);
+  const tooBig=files.filter(f=>isVideo(f)&&f.size>MAX_VIDEO);
+  files=files.filter(f=>(f.type.startsWith('image/')||isVideo(f))&&!(isVideo(f)&&f.size>MAX_VIDEO));
+  if(tooBig.length) toast(`ข้ามวิดีโอ ${tooBig.length} ไฟล์ที่ใหญ่เกิน 50MB`);
+  if(!files.length) return tooBig.length?null:toast('รองรับไฟล์รูปภาพและวิดีโอเท่านั้น');
+  const previews=files.slice(0,14).map((f,i)=>isVideo(f)
+    ?`<video src="${URL.createObjectURL(f)}#t=0.5" muted playsinline preload="metadata" style="width:96px;height:120px;object-fit:cover;border-radius:14px;flex:none;animation:thumbIn .5s ${i*50}ms both;background:#000"></video>`
+    :`<img src="${URL.createObjectURL(f)}" style="animation-delay:${i*50}ms">`).join('');
+  const exd=isVideo(files[0])?null:await exifDate(files[0]);
   modal(`
     <div class="mhead"><div><h3>New <em>${files.length>1?files.length+' frames':'frame'}.</em></h3><small>เพิ่ม ${files.length} ความทรงจำ</small></div><button class="ibtn" data-close aria-label="ปิด">✕</button></div>
     <div class="mbody">
@@ -751,13 +806,20 @@ async function openAdd(files){
     let ok=0;
     for(let i=0;i<files.length;i++){
       try{
-        const file=files[i], img=await loadImg(file);
-        const [full,thumb]=await Promise.all([resize(img,2400,.9),resize(img,800,.84)]);
-        URL.revokeObjectURL(img.src);
-        let date=f.date;
-        if(files.length>1&&f.autoDate) date=(await exifDate(file))||date;
-        btn.innerHTML=`<span>Uploading ${i+1}/${files.length}…</span>`;
-        const m=await cloudAdd({title:f.title,date,place:f.place,album:f.album,story:f.story,tags:f.tags},full.blob,thumb.blob,thumb.w,thumb.h);
+        const file=files[i]; let full,thumb,video=null, date=f.date;
+        if(isVideo(file)){
+          const pv=await videoPoster(file); full=pv.full; thumb=pv.thumb; video={file,duration:pv.duration};
+          if(files.length>1&&f.autoDate&&file.lastModified){const d=new Date(file.lastModified);date=`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`}
+        }else{
+          const img=await loadImg(file);
+          [full,thumb]=await Promise.all([resize(img,2400,.9),resize(img,800,.84)]);
+          URL.revokeObjectURL(img.src);
+          if(files.length>1&&f.autoDate) date=(await exifDate(file))||date;
+        }
+        btn.innerHTML=`<span>Uploading ${i+1}/${files.length}${video?' · video':''}…</span>`;
+        const meta={title:f.title,date,place:f.place,album:f.album,story:f.story,tags:f.tags};
+        if(window.geoFor){const g=await geoFor(meta.place);if(g){meta.lat=g.lat;meta.lng=g.lng}}
+        const m=await cloudAdd(meta,full.blob,thumb.blob,thumb.w,thumb.h,video);
         memories.push(m); ok++;
       }catch(err){console.error(err)}
       $('#prog i').style.width=((i+1)/files.length*100)+'%';
@@ -789,7 +851,9 @@ function openEdit(id){
   modal(`<div class="mhead"><div><h3>Edit <em>frame.</em></h3><small>แก้ไขความทรงจำ</small></div><button class="ibtn" data-close aria-label="ปิด">✕</button></div>
     <div class="mbody">${formHTML(m)}</div>
     <div class="mfoot"><button class="pill line" id="delBtn" style="margin-right:auto;color:var(--rose)"><span>Delete</span></button><button class="pill line" data-close><span>Cancel</span></button><button class="pill solid" id="saveEdit"><span>Save →</span></button></div>`);
-  $('#saveEdit').onclick=async()=>{const f=readForm();delete f.autoDate;const old={...m};Object.assign(m,f);
+  $('#saveEdit').onclick=async()=>{const f=readForm();delete f.autoDate;const old={...m};
+    if(f.place!==m.place){f.lat=null;f.lng=null;if(f.place&&window.geoFor){const g=await geoFor(f.place);if(g){f.lat=g.lat;f.lng=g.lng}}}
+    Object.assign(m,f);
     try{await cloudUpdate(m);closeModal();render();toast('บันทึกแล้ว')}catch(e){Object.assign(m,old);toast('บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง')}};
   $('#delBtn').onclick=()=>removeMem(id);
 }
@@ -826,7 +890,7 @@ async function openLB(id,list){
   const m=lbList[lbIdx], u=await urls(m.id);
   el.innerHTML=`<div class="stage">
       <div class="bgblur" style="background-image:url('${u.thumb}')"></div>
-      <img src="${u.full}" alt="${esc(m.title)}" style="position:relative">
+      ${m.type==='video'&&u.video?`<video src="${u.video}" poster="${u.full}" controls autoplay playsinline></video>`:`<img src="${u.full}" alt="${esc(m.title)}" style="position:relative">`}
       <button class="ibtn close" data-lb="close" aria-label="ปิด">✕</button>
       ${lbList.length>1?`<button class="ibtn nav prev" data-lb="prev" aria-label="ก่อนหน้า">${ICON.l}</button><button class="ibtn nav next" data-lb="next" aria-label="ถัดไป">${ICON.r}</button>`:''}
     </div>
@@ -851,7 +915,7 @@ async function openLB(id,list){
     if(a==='next') lbStep(1);
     if(a==='fav'){await toggleFav(m.id);openLB(m.id,lbList)}
     if(a==='edit'){closeLB();openEdit(m.id)}
-    if(a==='dl'){try{const bl=await (await fetch((await urls(m.id)).full)).blob();const x=document.createElement('a');x.href=URL.createObjectURL(bl);x.download=(m.title||'lumora')+'.jpg';x.click()}catch(err){toast('ดาวน์โหลดไม่สำเร็จ')}}
+    if(a==='dl'){try{const uu=await urls(m.id),isV=m.type==='video'&&uu.video;const bl=await (await fetch(isV?uu.video:uu.full)).blob();const x=document.createElement('a');x.href=URL.createObjectURL(bl);x.download=(m.title||'lumora')+(isV?'.'+(m.video_path.split('.').pop()):'.jpg');x.click()}catch(err){toast('ดาวน์โหลดไม่สำเร็จ')}}
   };
   let sx=null; el.ontouchstart=e=>sx=e.touches[0].clientX;
   el.ontouchend=e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>60)lbStep(dx<0?1:-1);sx=null};
@@ -866,7 +930,7 @@ function openBackup(){
   $('#umenu').classList.add('hidden');
   modal(`<div class="mhead"><div><h3>Backup <em>&amp; restore.</em></h3><small>สำรองและนำเข้าข้อมูล</small></div><button class="ibtn" data-close aria-label="ปิด">✕</button></div>
     <div class="mbody"><p style="color:var(--dim);line-height:1.8">รูปทั้งหมดเก็บอยู่บน<b style="color:var(--amber2)">คลาวด์</b>แล้ว ล็อกอินเครื่องไหนก็เห็นรูปเดียวกัน
-      ถ้าอยากเก็บสำรองไว้กับตัวอีกชั้น กดส่งออกเป็นไฟล์ได้ และนำเข้าไฟล์สำรองจากเวอร์ชันเก่าได้</p>
+      ถ้าอยากเก็บสำรองไว้กับตัวอีกชั้น กดส่งออกเป็นไฟล์ได้ และนำเข้าไฟล์สำรองจากเวอร์ชันเก่าได้ (ไฟล์สำรองเก็บเฉพาะรูป ไม่รวมวิดีโอ)</p>
       <div class="progress hidden" id="prog"><i></i></div></div>
     <div class="mfoot"><button class="pill line" id="impBtn"><span>Import</span></button><button class="pill solid" id="expBtn"><span>Export ${memories.length} frames →</span></button></div>`);
   $('#expBtn').onclick=exportAll; $('#impBtn').onclick=()=>$('#importFile').click();
@@ -876,7 +940,8 @@ async function exportAll(){
   $('#prog').classList.remove('hidden');
   const out=[];
   for(let i=0;i<memories.length;i++){
-    const m=memories[i], u=await urls(m.id);
+    const m=memories[i]; if(m.type==='video'){$('#prog i').style.width=((i+1)/memories.length*100)+'%';continue}
+    const u=await urls(m.id);
     try{
       const [fb,tb]=await Promise.all([fetch(u.full).then(r=>r.blob()),fetch(u.thumb).then(r=>r.blob())]);
       const {image_path,thumb_path,...rest}=m;
@@ -1006,5 +1071,6 @@ $('#logoutBtn').onclick=async()=>{await sb.auth.signOut()};
   migrateLocal();
 })();
 </script>
+<script src="features.js"></script>
 </body>
 </html>
