@@ -22,7 +22,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('
 :root{
   --bg:#060505; --bg2:#0e0c0b; --card:#15120f; --line:rgba(239,231,218,.1); --line2:rgba(239,231,218,.2);
   --ink:#efe7da; --dim:#9a8f82; --faint:#544b43; --amber:#e9b872; --amber2:#f7d9a3; --rose:#e0574a; --sub:#fff3c4;
-  --display:'Cormorant Garamond',Georgia,serif; --caps:'Oswald','Arial Narrow',sans-serif;
+  --display:'Cormorant Garamond','IBM Plex Sans Thai',Georgia,serif; --caps:'Oswald','Arial Narrow',sans-serif;
   --mono:'JetBrains Mono',ui-monospace,monospace; --thai:'IBM Plex Sans Thai',system-ui,sans-serif;
   --ease:cubic-bezier(.2,.8,.2,1); --ease2:cubic-bezier(.7,0,.2,1);
   --pad:clamp(18px,4.5vw,72px);
@@ -324,6 +324,7 @@ input[type=date].inp{color-scheme:dark}
       <button class="sbtn" id="sBtn" aria-label="ค้นหา"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       <input id="q" type="search" placeholder="ค้นหา ชื่อ สถานที่ แท็ก…" aria-label="ค้นหา">
     </div>
+    <button class="ibtn" id="customBtn" aria-label="ปรับแต่งหน้า" title="ปรับแต่งตัวอักษรและสี"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg></button>
     <button class="ibtn" id="themeBtn" aria-label="สลับธีม สว่าง/มืด" title="สลับธีม"></button>
     <button class="ibtn hide-m" id="menuBtn" title="สำรองข้อมูล / Backup">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
@@ -345,8 +346,8 @@ input[type=date].inp{color-scheme:dark}
 <section class="hero">
   <div class="copy">
     <div class="eyebrow" id="greet">Now showing</div>
-    <h1><span class="ln"><span>Your life,</span></span><span class="ln"><span>in <em>frames.</em></span></span></h1>
-    <div class="th-sub">ปัดการ์ดเพื่อย้อนดูความทรงจำ · กดที่การ์ดเพื่อดูเต็มจอ · เพิ่มได้ทั้งรูปและวิดีโอ</div>
+    <h1 id="heroTitle" style="font-size:calc(clamp(48px,6.6vw,108px) * var(--hscale,1))"><span class="ln"><span id="heroL1">Your life,</span></span><span class="ln"><span id="heroL2">in <em>frames.</em></span></span></h1>
+    <div class="th-sub" id="heroSub">ปัดการ์ดเพื่อย้อนดูความทรงจำ · กดที่การ์ดเพื่อดูเต็มจอ · เพิ่มได้ทั้งรูปและวิดีโอ</div>
     <div class="now" id="now"></div>
     <div id="otd"></div>
     <div class="stats" id="stats"></div>
@@ -1052,7 +1053,9 @@ async function requireAuth(){
   $('#avatarTxt').textContent=name.trim().charAt(0).toUpperCase();
   $('#uname').textContent=name; $('#uemail').textContent=currentUser.email;
   const h=new Date().getHours();
+  window.__greetName=name;
   $('#greet').textContent=`${h<12?'Good morning':h<18?'Good afternoon':'Good evening'}, ${name}`;
+  window.applyPrefs&&applyPrefs();
   if(location.hash.includes('access_token')) history.replaceState(null,'',location.pathname);
   document.body.classList.remove('locked');
   return true;

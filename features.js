@@ -584,3 +584,168 @@ if(iosLike()&&!standalone()) setTimeout(()=>showIosHint(false),4000);
   mk('menuReview',fxIcons.star,'Year in Review',()=>{um.classList.add('hidden');openReview()});
   mk('menuInstall','<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>','ติดตั้งเป็นแอป',installApp,standalone());
 })();
+
+/* ================= CUSTOMIZE (text, fonts, size, accent) ================= */
+const FONTS={
+  cinematic:{label:'Cinematic',th:'ภาพยนตร์ (ค่าเริ่มต้น)',display:"'Cormorant Garamond','IBM Plex Sans Thai',Georgia,serif",caps:"'Oswald','Arial Narrow',sans-serif",gf:null,w:300},
+  editorial:{label:'Editorial',th:'นิตยสาร',display:"'Playfair Display','Noto Serif Thai',Georgia,serif",caps:"'Oswald','Arial Narrow',sans-serif",gf:'family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Noto+Serif+Thai:wght@300;400;500',w:400},
+  thaiserif:{label:'Thai Serif',th:'ไทยมีหัว',display:"'Noto Serif Thai','Cormorant Garamond',serif",caps:"'Oswald','Arial Narrow',sans-serif",gf:'family=Noto+Serif+Thai:wght@300;400;500',w:300},
+  modern:{label:'Modern',th:'โมเดิร์น',display:"'Kanit',sans-serif",caps:"'Kanit',sans-serif",gf:'family=Kanit:ital,wght@0,200;0,300;0,400;1,200;1,300',w:200},
+  minimal:{label:'Minimal',th:'มินิมอล',display:"'Prompt',sans-serif",caps:"'Prompt',sans-serif",gf:'family=Prompt:ital,wght@0,200;0,300;0,400;1,200;1,300',w:200},
+  retro:{label:'Retro',th:'เรโทร',display:"'Mitr',sans-serif",caps:"'Mitr',sans-serif",gf:'family=Mitr:wght@200;300;400',w:300},
+  hand:{label:'Handwritten',th:'ลายมือ',display:"'Charm','Caveat',cursive",caps:"'Oswald','Arial Narrow',sans-serif",gf:'family=Charm:wght@400;700&family=Caveat:wght@400;500',w:400},
+};
+const ACCENTS={
+  amber:{th:'ทอง',d:['#e9b872','#f7d9a3'],l:['#b87420','#9a5c14']},
+  rose:{th:'ชมพู',d:['#e8a0a8','#f6c9cf'],l:['#b5536a','#963f55']},
+  sage:{th:'เขียว',d:['#a9c98f','#d3e7c2'],l:['#5f8a45','#4a7034']},
+  ocean:{th:'ฟ้า',d:['#86b8e0','#c2dcf2'],l:['#2f6f9e','#235a83']},
+  lavender:{th:'ม่วง',d:['#b9a4e6','#ddd0f6'],l:['#6f56b0','#5a4396']},
+  mono:{th:'ขาวดำ',d:['#d9d4cc','#ffffff'],l:['#3a332c','#1e1913']},
+};
+const PREF_DEFAULT={l1:'Your life,',l2:'in *frames.*',sub:'ปัดการ์ดเพื่อย้อนดูความทรงจำ · กดที่การ์ดเพื่อดูเต็มจอ · เพิ่มได้ทั้งรูปและวิดีโอ',greet:true,greetText:'',font:'cinematic',scale:1,accent:'amber',t:0};
+let prefs={...PREF_DEFAULT};
+try{Object.assign(prefs,JSON.parse(localStorage.getItem('lumora-prefs')||'{}'))}catch(e){}
+const fmtRich=t=>esc(t).replace(/\*(.+?)\*/g,'<em>$1</em>');
+
+(function czCSS(){const st=document.createElement('style');st.textContent=`
+#heroTitle{font-weight:var(--hweight,300)}
+.cz{position:fixed;top:0;right:0;bottom:0;width:min(400px,100vw);z-index:45;background:var(--panel);backdrop-filter:blur(22px) saturate(1.2);-webkit-backdrop-filter:blur(22px);
+  border-left:1px solid var(--line);box-shadow:-30px 0 60px var(--shadow);display:flex;flex-direction:column;animation:czIn .5s var(--ease);padding-top:env(safe-area-inset-top)}
+@keyframes czIn{from{transform:translateX(100%)}}
+.cz .czh{padding:22px 24px 14px;display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid var(--line)}
+.cz .czh h3{font-family:var(--display);font-weight:400;font-size:30px;line-height:1}
+.cz .czh h3 em{font-style:italic;color:var(--amber2)}
+.cz .czh small{display:block;font-size:12.5px;color:var(--dim);margin-top:6px}
+.cz .czb{flex:1;overflow-y:auto;padding:8px 24px 24px}
+.cz .grp{padding:18px 0;border-bottom:1px solid var(--line)}
+.cz .grp > label,.cz .lbl{display:flex;justify-content:space-between;font-family:var(--caps);font-size:10.5px;letter-spacing:.26em;text-transform:uppercase;color:var(--dim);margin-bottom:8px}
+.cz .lbl small{font-family:var(--thai);letter-spacing:0;text-transform:none;color:var(--faint)}
+.cz input[type=text],.cz textarea{width:100%;background:var(--glass);border:1px solid var(--line2);border-radius:12px;padding:10px 12px;outline:none;font-size:15px;color:var(--ink);transition:border-color .2s;font-family:var(--thai)}
+.cz textarea{min-height:64px;resize:vertical;font-size:13.5px}
+.cz input[type=text]:focus,.cz textarea:focus{border-color:var(--amber)}
+.cz .hint{font-size:11.5px;color:var(--faint);margin-top:6px}
+.cz .fonts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cz .fonts button{border:1px solid var(--line2);border-radius:14px;padding:12px 12px 10px;text-align:left;transition:.2s}
+.cz .fonts button b{display:block;font-size:21px;font-weight:var(--fw,400);line-height:1.25;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cz .fonts button span{font-size:11px;color:var(--dim)}
+.cz .fonts button:hover{border-color:var(--amber)}
+.cz .fonts button.on{border-color:var(--amber);background:var(--glass2);box-shadow:inset 0 0 0 1px var(--amber)}
+.cz .sw{display:flex;gap:10px;flex-wrap:wrap}
+.cz .sw button{width:38px;height:38px;border-radius:50%;border:2px solid transparent;position:relative;transition:transform .2s}
+.cz .sw button:hover{transform:scale(1.08)}
+.cz .sw button.on{border-color:var(--ink)}
+.cz .sw button.on::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:15px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.cz .rng{display:flex;align-items:center;gap:12px}
+.cz input[type=range]{flex:1;accent-color:var(--amber)}
+.cz .rng output{font-family:var(--mono);font-size:12px;color:var(--dim);width:44px;text-align:right}
+.cz .tg{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px}
+.cz .tg input{width:44px;height:26px;appearance:none;border-radius:13px;background:var(--line2);position:relative;cursor:pointer;transition:.25s;flex:none}
+.cz .tg input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.25s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.cz .tg input:checked{background:var(--amber)}
+.cz .tg input:checked::after{left:21px}
+.cz .czf{padding:14px 24px calc(18px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;gap:10px;justify-content:space-between;align-items:center}
+.cz .saved{font-family:var(--mono);font-size:10.5px;color:var(--dim);letter-spacing:.1em}
+@media (max-width:720px){.cz{top:auto;left:0;width:100vw;height:60vh;border-left:0;border-top:1px solid var(--line);border-radius:24px 24px 0 0;animation-name:czUp}}
+@keyframes czUp{from{transform:translateY(100%)}}
+`;document.head.append(st)})();
+
+function loadFont(key){
+  const f=FONTS[key]; if(!f||!f.gf) return;
+  const id='gf-'+key; if(document.getElementById(id)) return;
+  const l=document.createElement('link'); l.id=id; l.rel='stylesheet';
+  l.href=`https://fonts.googleapis.com/css2?${f.gf}&display=swap`; document.head.append(l);
+}
+window.applyPrefs=function(){
+  const f=FONTS[prefs.font]||FONTS.cinematic, a=ACCENTS[prefs.accent]||ACCENTS.amber, root=document.documentElement;
+  loadFont(prefs.font);
+  root.style.setProperty('--display',f.display); root.style.setProperty('--caps',f.caps);
+  root.style.setProperty('--hweight',f.w); root.style.setProperty('--hscale',prefs.scale||1);
+  let st=document.getElementById('accentStyle'); if(!st){st=document.createElement('style');st.id='accentStyle';document.head.append(st)}
+  st.textContent=`:root:not([data-theme=light]){--amber:${a.d[0]};--amber2:${a.d[1]}}:root[data-theme=light]{--amber:${a.l[0]};--amber2:${a.l[1]}}`;
+  const l1=$('#heroL1'),l2=$('#heroL2'),sub=$('#heroSub'),g=$('#greet');
+  if(l1) l1.innerHTML=fmtRich(prefs.l1||'');
+  if(l2){l2.innerHTML=fmtRich(prefs.l2||'');l2.parentNode.style.display=prefs.l2?'':'none'}
+  if(sub){sub.innerHTML=fmtRich(prefs.sub||'');sub.style.display=prefs.sub?'':'none'}
+  if(g){
+    g.style.display=prefs.greet?'':'none';
+    if(prefs.greetText) g.textContent=prefs.greetText;
+    else if(window.__greetName){const h=new Date().getHours();g.textContent=`${h<12?'Good morning':h<18?'Good afternoon':'Good evening'}, ${window.__greetName}`}
+  }
+};
+let saveT=null;
+function savePrefs(remote=true){
+  prefs.t=Date.now();
+  try{localStorage.setItem('lumora-prefs',JSON.stringify(prefs))}catch(e){}
+  applyPrefs();
+  if(!remote) return;
+  clearTimeout(saveT); const s=$('#czSaved'); if(s) s.textContent='Saving…';
+  saveT=setTimeout(async()=>{
+    try{const {error}=await sb.auth.updateUser({data:{lumora_prefs:prefs}});if(error)throw error;const s2=$('#czSaved');if(s2)s2.textContent='✓ Saved to your account'}
+    catch(e){const s2=$('#czSaved');if(s2)s2.textContent='Saved on this device'}
+  },900);
+}
+function syncPrefsFromAccount(){
+  const remote=currentUser?.user_metadata?.lumora_prefs;
+  if(remote&&(remote.t||0)>(prefs.t||0)){prefs={...PREF_DEFAULT,...remote};try{localStorage.setItem('lumora-prefs',JSON.stringify(prefs))}catch(e){}}
+  applyPrefs();
+}
+applyPrefs();
+(function waitUser(n){if(typeof currentUser!=='undefined'&&currentUser)return syncPrefsFromAccount();if(n<100)setTimeout(()=>waitUser(n+1),150)})(0);
+
+window.openCustomize=function(){
+  $('#umenu')?.classList.add('hidden');
+  if($('.cz')){$('.cz').remove();return}
+  window.scrollTo({top:0,behavior:'smooth'});
+  Object.values(FONTS).length; Object.keys(FONTS).forEach(loadFont);
+  const el=document.createElement('aside'); el.className='cz';
+  el.innerHTML=`
+    <div class="czh"><div><h3>Make it <em>yours.</em></h3><small>ปรับแต่งข้อความ ฟอนต์ และสี เห็นผลทันที</small></div><button class="ibtn" id="czX" aria-label="ปิด">✕</button></div>
+    <div class="czb">
+      <div class="grp">
+        <div class="lbl">Headline <small>หัวเรื่องใหญ่</small></div>
+        <input type="text" id="czL1" maxlength="40" value="${esc(prefs.l1)}" placeholder="บรรทัดที่ 1">
+        <input type="text" id="czL2" maxlength="40" value="${esc(prefs.l2)}" placeholder="บรรทัดที่ 2" style="margin-top:8px">
+        <div class="hint">ครอบคำด้วย *ดอกจัน* เพื่อทำเป็นตัวเอียงสีเน้น เช่น in *frames.*</div>
+      </div>
+      <div class="grp">
+        <div class="lbl">Subtitle <small>คำอธิบายใต้หัวเรื่อง</small></div>
+        <textarea id="czSub" maxlength="160">${esc(prefs.sub)}</textarea>
+      </div>
+      <div class="grp">
+        <label class="tg">แสดงคำทักทายด้านบน <input type="checkbox" id="czG" ${prefs.greet?'checked':''}></label>
+        <input type="text" id="czGT" maxlength="50" value="${esc(prefs.greetText)}" placeholder="ทักทายอัตโนมัติตามเวลา (เว้นว่างไว้ได้)" style="margin-top:10px">
+      </div>
+      <div class="grp">
+        <div class="lbl">Typeface <small>รูปแบบตัวอักษร</small></div>
+        <div class="fonts">${Object.entries(FONTS).map(([k,f])=>`<button data-font="${k}" class="${k===prefs.font?'on':''}" style="--fw:${f.w}"><b style="font-family:${f.display.replace(/"/g,"'")}">Aa ทรงจำ</b><span>${f.label} · ${f.th}</span></button>`).join('')}</div>
+      </div>
+      <div class="grp">
+        <div class="lbl">Headline size <small>ขนาดหัวเรื่อง</small></div>
+        <div class="rng"><input type="range" id="czS" min="0.6" max="1.4" step="0.05" value="${prefs.scale}"><output id="czSo">${Math.round(prefs.scale*100)}%</output></div>
+      </div>
+      <div class="grp" style="border-bottom:0">
+        <div class="lbl">Accent color <small>สีเน้น</small></div>
+        <div class="sw">${Object.entries(ACCENTS).map(([k,a])=>`<button data-acc="${k}" class="${k===prefs.accent?'on':''}" title="${a.th}" style="background:linear-gradient(135deg,${a.d[0]},${a.l[0]})"></button>`).join('')}</div>
+      </div>
+    </div>
+    <div class="czf"><button class="pill line sm" id="czReset"><span>Reset</span></button><span class="saved" id="czSaved"></span><button class="pill solid sm" id="czDone"><span>Done</span></button></div>`;
+  document.body.append(el);
+  const upd=(k,v)=>{prefs[k]=v;savePrefs()};
+  el.querySelector('#czX').onclick=()=>el.remove();
+  el.querySelector('#czDone').onclick=()=>el.remove();
+  el.querySelector('#czL1').oninput=e=>upd('l1',e.target.value);
+  el.querySelector('#czL2').oninput=e=>upd('l2',e.target.value);
+  el.querySelector('#czSub').oninput=e=>upd('sub',e.target.value);
+  el.querySelector('#czG').onchange=e=>upd('greet',e.target.checked);
+  el.querySelector('#czGT').oninput=e=>upd('greetText',e.target.value);
+  el.querySelector('#czS').oninput=e=>{el.querySelector('#czSo').textContent=Math.round(e.target.value*100)+'%';upd('scale',+e.target.value)};
+  el.querySelector('.fonts').onclick=e=>{const b=e.target.closest('[data-font]');if(!b)return;el.querySelectorAll('[data-font]').forEach(x=>x.classList.toggle('on',x===b));upd('font',b.dataset.font)};
+  el.querySelector('.sw').onclick=e=>{const b=e.target.closest('[data-acc]');if(!b)return;el.querySelectorAll('[data-acc]').forEach(x=>x.classList.toggle('on',x===b));upd('accent',b.dataset.acc)};
+  el.querySelector('#czReset').onclick=()=>{if(!confirm('คืนค่าเริ่มต้นทั้งหมด?'))return;prefs={...PREF_DEFAULT};savePrefs();el.remove();openCustomize()};
+};
+$('#customBtn')?.addEventListener('click',e=>{e.stopPropagation();openCustomize()});
+(function addMenu(){const um=$('#umenu'),lo=$('#logoutBtn');if(!um)return;const b=document.createElement('button');
+  b.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>ปรับแต่งหน้า (ฟอนต์ / ข้อความ / สี)';
+  b.onclick=openCustomize;um.insertBefore(b,um.querySelector('#menuShares')||lo)})();
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('.cz')&&!$('#ov')&&!$('#lb'))$('.cz').remove()});
