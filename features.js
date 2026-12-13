@@ -68,8 +68,21 @@ const css=`
 .pp .strip img:hover{transform:scale(1.05)}
 .pp .hint{font-size:11px;color:var(--dim);margin-top:8px}
 .leaflet-container{background:var(--bg2)!important;font-family:var(--thai)!important}
-:root:not([data-theme=light]) .mapfx .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.55)}
-:root[data-theme=light] .mapfx .leaflet-tile-pane{filter:sepia(.18) saturate(.85) brightness(1.02)}
+:root:not([data-theme=light]) .lmapthemed .leaflet-tile-pane{filter:grayscale(1) invert(1) sepia(.55) hue-rotate(-12deg) brightness(.62) contrast(1.15)}
+:root[data-theme=light] .lmapthemed .leaflet-tile-pane{filter:grayscale(1) sepia(.42) hue-rotate(-8deg) saturate(1.1) brightness(1.06) contrast(.88)}
+.lmapthemed::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:400;box-shadow:inset 0 0 120px 30px var(--bg)}
+.leaflet-control-zoom a{background:var(--panel)!important;color:var(--ink)!important;border-color:var(--line)!important}
+.leaflet-bar{border:1px solid var(--line)!important;border-radius:14px!important;overflow:hidden;box-shadow:0 10px 30px var(--shadow)!important}
+.pinbox .pinrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pinbox .pininfo{font-size:12.5px;color:var(--dim)}
+.pinmap{position:relative;height:260px;border-radius:18px;overflow:hidden;margin-top:12px;border:1px solid var(--line2)}
+.pinmap .pmtools{position:absolute;left:10px;right:10px;top:10px;z-index:500;display:flex;gap:8px}
+.pinmap .pmtools button{background:var(--panel);border:1px solid var(--line2);border-radius:999px;padding:8px 14px;font-size:12.5px;color:var(--ink);box-shadow:0 6px 16px var(--shadow)}
+.pinmap .pmtools button:hover{border-color:var(--amber)}
+.pinmap .pmhint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:500;background:var(--panel);border-radius:999px;padding:6px 14px;font-size:12px;color:var(--dim);white-space:nowrap;pointer-events:none}
+.dropPin{width:30px;height:42px;position:relative}
+.dropPin::before{content:"";position:absolute;left:3px;top:0;width:24px;height:24px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--amber);border:3px solid #fff;box-shadow:0 6px 14px rgba(0,0,0,.4)}
+.dropPin::after{content:"";position:absolute;left:12px;bottom:0;width:6px;height:6px;border-radius:50%;background:rgba(0,0,0,.35);filter:blur(1px)}
 .leaflet-control-attribution{background:var(--panel)!important;color:var(--dim)!important;font-size:9px!important}
 .leaflet-control-attribution a{color:var(--dim)!important}
 
@@ -348,16 +361,15 @@ window.openMap=async function(list){
   }catch(e){el.querySelector('#mInfo').textContent='โหลดแผนที่ไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่';return}
   if(fxEl!==el) return;
   const light=document.documentElement.dataset.theme==='light';
+  el.querySelector('#lmap').classList.add('lmapthemed');
   map=L.map(el.querySelector('#lmap'),{zoomControl:false,attributionControl:true}).setView([13.75,100.5],5);
   L.control.zoom({position:'bottomright'}).addTo(map);
   // OpenStreetMap standard tiles — free & open, no API key (tile usage policy: HTTPS, attribution, referrer)
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
-    maxZoom:19,referrerPolicy:'strict-origin-when-cross-origin',crossOrigin:false,
-    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">แจ้งแก้แผนที่</a>'}).addTo(map);
+  osmLayer().addTo(map);
   await signMany(list);
   const layer=L.layerGroup().addTo(map); const bounds=[];
   const info=el.querySelector('#mInfo');
-  const noPlace=list.filter(m=>!m.place);
+  const noPlace=list.filter(m=>!m.place&&m.lat==null);
   const draw=()=>{
     layer.clearLayers(); bounds.length=0;
     const groups=new Map();
@@ -381,7 +393,7 @@ window.openMap=async function(list){
     });
     const pinned=list.filter(m=>m.lat!=null).length;
     info.innerHTML=`${pinned} ความทรงจำบนแผนที่ · ${groups.size} สถานที่`+
-      (noPlace.length?`<br><span style="color:var(--faint)">${noPlace.length} รายการยังไม่ได้ใส่สถานที่ (เพิ่มได้ที่ปุ่ม Edit)</span>`:'');
+      (noPlace.length?`<br><span style="color:var(--faint)">${noPlace.length} รายการยังไม่มีตำแหน่ง · เปิดรูป › Edit › 📍 ปักหมุดบนแผนที่</span>`:'');
     return groups.size;
   };
   el.addEventListener('click',e=>{const t=e.target.closest('[data-mopen]');if(t)openLB(t.dataset.mopen,list)});
@@ -399,6 +411,55 @@ window.openMap=async function(list){
   draw(); if(todo.length&&bounds.length) map.fitBounds(bounds,{padding:[80,80],maxZoom:12});
   const miss=todo.length-found;
   if(miss>0) info.innerHTML+=`<br><span style="color:var(--faint)">หาตำแหน่งไม่เจอ ${miss} รายการ ลองแก้ชื่อสถานที่ให้ชัดขึ้น เช่น "ดอยอินทนนท์ เชียงใหม่"</span>`;
+};
+
+/* ================= PIN PICKER (in add / edit form) ================= */
+function osmLayer(){return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,referrerPolicy:'strict-origin-when-cross-origin',
+  attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'})}
+async function reverseGeo(lat,lng){
+  try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=th&lat=${lat}&lon=${lng}`);
+    const j=await r.json();const a=j.address||{};
+    return [a.tourism||a.attraction||a.amenity||a.village||a.suburb||a.town||a.city_district||a.hamlet,a.city||a.town||a.state].filter(Boolean).filter((v,i,x)=>x.indexOf(v)===i).slice(0,2).join(' ')||j.name||'';
+  }catch(e){return ''}
+}
+window.attachPinPicker=function(m){
+  window.__pin=null;
+  const btn=$('#pinBtn'), box=$('#pinMap'), info=$('#pinInfo'); if(!btn) return;
+  let map=null, mk=null;
+  const setPin=async(lat,lng,fill)=>{
+    window.__pin={lat,lng};
+    info.textContent=`ปักหมุดแล้ว · ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+    if(!mk){mk=L.marker([lat,lng],{draggable:true,icon:L.divIcon({className:'',html:'<div class="dropPin"></div>',iconSize:[30,42],iconAnchor:[15,42]})}).addTo(map);
+      mk.on('dragend',()=>{const p=mk.getLatLng();setPin(p.lat,p.lng,true)})}
+    else mk.setLatLng([lat,lng]);
+    const pl=$('#f_place');
+    if(fill&&pl&&!pl.value.trim()){const name=await reverseGeo(lat,lng);if(name&&!pl.value.trim())pl.value=name}
+  };
+  btn.onclick=async()=>{
+    if(map){box.classList.toggle('hidden');setTimeout(()=>map.invalidateSize(),50);return}
+    box.classList.remove('hidden'); box.innerHTML='<div class="pmhint">กำลังโหลดแผนที่…</div>';
+    try{await loadCSS('https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css');await loadJS('https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js')}
+    catch(e){box.innerHTML='<div class="pmhint">โหลดแผนที่ไม่สำเร็จ</div>';return}
+    box.innerHTML='<div class="pmtools"><button type="button" id="pmFind">🔎 หาจากชื่อสถานที่</button><button type="button" id="pmMe">◎ ตำแหน่งปัจจุบัน</button></div><div class="pmhint">แตะแผนที่เพื่อปักหมุด · ลากหมุดเพื่อขยับ</div>';
+    const holder=document.createElement('div'); holder.style.cssText='position:absolute;inset:0'; holder.className='lmapthemed'; box.prepend(holder);
+    const start=m&&m.lat!=null?[m.lat,m.lng]:[13.2,101.0];
+    map=L.map(holder,{zoomControl:true,attributionControl:true}).setView(start,m&&m.lat!=null?13:5);
+    osmLayer().addTo(map);
+    if(m&&m.lat!=null){mk=null;await setPin(+m.lat,+m.lng,false);window.__pin=null;info.textContent=`ปักหมุดแล้ว · ${(+m.lat).toFixed(4)}, ${(+m.lng).toFixed(4)}`}
+    map.on('click',e=>setPin(e.latlng.lat,e.latlng.lng,true));
+    $('#pmFind').onclick=async()=>{
+      const q=$('#f_place')?.value.trim(); if(!q) return toast('พิมพ์ชื่อสถานที่ในช่อง Place ก่อน');
+      info.textContent='กำลังค้นหา…'; const g=await geoFor(q);
+      if(g){map.setView([g.lat,g.lng],14);setPin(g.lat,g.lng,false)} else info.textContent='หาไม่เจอ ลองพิมพ์ชื่อให้ชัดขึ้น หรือแตะบนแผนที่เอง';
+    };
+    $('#pmMe').onclick=()=>{
+      if(!navigator.geolocation) return toast('เครื่องนี้ไม่รองรับการหาตำแหน่ง');
+      info.textContent='กำลังหาตำแหน่ง…';
+      navigator.geolocation.getCurrentPosition(p=>{map.setView([p.coords.latitude,p.coords.longitude],15);setPin(p.coords.latitude,p.coords.longitude,true)},
+        ()=>{info.textContent='ไม่ได้รับอนุญาตให้ใช้ตำแหน่ง'},{enableHighAccuracy:true,timeout:10000});
+    };
+    setTimeout(()=>map.invalidateSize(),80);
+  };
 };
 
 /* ================= YEAR IN REVIEW ================= */
