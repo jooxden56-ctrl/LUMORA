@@ -132,7 +132,7 @@ header.scrolled .bar{background:var(--bar-bg);backdrop-filter:blur(20px) saturat
 .stat span{font-family:var(--caps);font-size:10.5px;letter-spacing:.28em;text-transform:uppercase;color:var(--dim)}
 
 .deckwrap{position:relative;height:min(74vh,640px);perspective:1400px;display:grid;place-items:center}
-.deck{position:relative;width:min(400px,78%);aspect-ratio:3/4;transform-style:preserve-3d;transition:transform .5s var(--ease)}
+.deck{position:relative;width:min(400px,78%);aspect-ratio:3/4;transition:transform .5s var(--ease)}
 .dcard{position:absolute;inset:0;border-radius:26px;overflow:hidden;background:var(--card);cursor:grab;user-select:none;-webkit-user-select:none;touch-action:pan-y;
   box-shadow:0 30px 60px -10px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.06);
   transition:transform .7s var(--ease),opacity .6s,filter .6s;will-change:transform}
@@ -371,7 +371,7 @@ input[type=date].inp{color-scheme:dark}
     <div class="seg" id="seg">
       <span class="glider" id="glider"></span>
       <button class="on" data-view="all">All</button>
-      <button data-view="fav">♥ Loved</button>
+      <button data-view="fav">♥︎ Loved</button>
     </div>
     <select class="sel" id="albumSel" aria-label="อัลบั้ม"></select>
     <select class="sel" id="yearSel" aria-label="ปี"></select>
@@ -394,7 +394,7 @@ input[type=date].inp{color-scheme:dark}
 <div id="layer"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-config.js"></script>
+<script src="supabase-config.js?v=6"></script>
 <script>
 /* ============ STORAGE (IndexedDB) ============ */
 const DB_NAME='lumora', DB_VER=1;
@@ -585,10 +585,10 @@ function filtered(){
 /* ============ DECK (stacked cards) ============ */
 let deck=[], deckPos=0, auto=true, autoTimer=null, lastTouch=0;
 const AUTO_MS=6000, VISIBLE=5;
-const ROT=[0,-6,5,-3,7];
+const ROT=[0,-3.5,3,-2,2.5];
 function posStyle(i){
-  if(i>=VISIBLE) return {t:`translate3d(0,0,-400px) scale(.7)`,o:0};
-  return {t:`translate3d(${i*22}px,${-i*14}px,${-i*70}px) rotate(${ROT[i]}deg) scale(${1-i*.035})`,o:i>=4?0:1-i*.12};
+  if(i>=VISIBLE) return {t:`translate(0,0) scale(.86)`,o:0};
+  return {t:`translate(${i*10}px,${-i*9}px) rotate(${ROT[i]}deg) scale(${1-i*.04})`,o:i>=3?0:1-i*.1};
 }
 function buildDeck(){
   const pool=filtered();
@@ -636,7 +636,7 @@ function step(d){
   const box=$('#deck');
   if(d>0){
     const top=box.querySelector('.dcard.top');
-    if(top){top.classList.remove('top');top.style.zIndex=30;top.style.transform=`translate3d(${top._fly||-120}%,-6%,0) rotate(${top._fly>0?18:-18}deg)`;top.style.opacity=0;
+    if(top){top.classList.remove('top');top.style.zIndex=30;top.style.transform=`translate(${top._fly||-120}%,-6%) rotate(${top._fly>0?18:-18}deg)`;top.style.opacity=0;
       setTimeout(()=>top.remove(),550)}
     deckPos=(deckPos+1)%deck.length;
     setTimeout(()=>renderDeck(),top?140:0);
@@ -655,7 +655,7 @@ function bindTop(){
     el.style.setProperty('--mx',((e.clientX-r.left)/r.width*100)+'%');el.style.setProperty('--my',((e.clientY-r.top)/r.height*100)+'%');
     if(!down) return;
     dx=e.clientX-sx; dy=e.clientY-sy; if(Math.abs(dx)>6||Math.abs(dy)>6) moved=true;
-    el.style.transform=`translate3d(${dx}px,${dy*.35}px,40px) rotate(${dx*.06}deg)`;
+    el.style.transform=`translate(${dx}px,${dy*.35}px) rotate(${dx*.06}deg)`;
   };
   const end=e=>{
     if(!down) return; down=false; el.classList.remove('drag');
@@ -672,7 +672,7 @@ function renderNow(m){
   if(!m){box.innerHTML=`<div class="swap"><div class="ntag"><span>Reel 00</span><span>Empty archive</span></div><h2>เริ่มเก็บความทรงจำแรก</h2><p>ลากรูปมาวางบนหน้านี้ หรือกด "Add memory" เพื่อเพิ่มรูป ระบบจะอ่านวันที่ถ่ายจากรูปให้อัตโนมัติ</p><div class="ctrls"><button class="pill solid" onclick="pickFiles()"><span>+ Add memory</span></button></div></div>`;return}
   const i=deck.indexOf(m);
   box.innerHTML=`<div class="swap">
-    <div class="ntag"><span>Frame <b>${pad2(i+1)}</b> / ${pad2(deck.length)}</span><span>${m.fav?'♥ Loved':''}</span></div>
+    <div class="ntag"><span>Frame <b>${pad2(i+1)}</b> / ${pad2(deck.length)}</span><span>${m.fav?'♥︎ Loved':''}</span></div>
     <h2>${esc(m.title)||'<i style="color:var(--dim)">Untitled</i>'}</h2>
     <div class="info">${m.date?`<span>${ICON.cal}${fmtDate(m.date)}</span>`:''}${m.place?`<span>${ICON.pin}${esc(m.place)}</span>`:''}${m.album?`<span>${ICON.alb}${esc(m.album)}</span>`:''}</div>
     ${m.story?`<p>${esc(m.story)}</p>`:''}
@@ -702,7 +702,7 @@ $('#deckwrap').addEventListener('pointermove',e=>{
   if(matchMedia('(hover:none)').matches) return;
   const r=$('#deckwrap').getBoundingClientRect();
   const x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
-  $('#deck').style.transform=`rotateY(${x*10}deg) rotateX(${-y*8}deg)`;
+  $('#deck').style.transform=`rotateY(${x*6}deg) rotateX(${-y*5}deg)`;
 });
 $('#deckwrap').addEventListener('pointerleave',()=>$('#deck').style.transform='');
 document.addEventListener('visibilitychange',()=>document.hidden?stopAuto():restartAuto());
@@ -906,7 +906,7 @@ async function openLB(id,list){
       ${m.story?`<div class="story">${esc(m.story)}</div>`:''}
       ${(m.tags||[]).length?`<div class="tags">${m.tags.map(t=>`<span class="tag">#${esc(t)}</span>`).join('')}</div>`:''}
       <div class="actions">
-        <button class="pill line" data-lb="fav"><span>${m.fav?'♥ Loved':'♡ Love'}</span></button>
+        <button class="pill line" data-lb="fav"><span>${m.fav?'♥︎ Loved':'♡︎ Love'}</span></button>
         <button class="pill line" data-lb="edit"><span>Edit</span></button>
         <button class="pill line" data-lb="dl"><span>Download</span></button>
       </div>
@@ -1076,6 +1076,6 @@ $('#logoutBtn').onclick=async()=>{await sb.auth.signOut()};
   migrateLocal();
 })();
 </script>
-<script src="features.js"></script>
+<script src="features.js?v=6"></script>
 </body>
 </html>
