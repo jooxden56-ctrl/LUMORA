@@ -408,11 +408,74 @@ const fmtShort=d=>{if(!d)return'—';const x=new Date(d+'T00:00');return `${Stri
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const pad2=n=>String(n).padStart(2,'0');
 function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),2400)}
+/* ============ CLOUD (Supabase) ============ */
+const BUCKET='memories', SIGN_TTL=3600;
+const fresh=c=>c&&Date.now()-c.t<(SIGN_TTL-300)*1000;
+async function signMany(ms){
+  const need=ms.filter(m=>m&&!fresh(urlCache.get(m.id)));
+  for(let i=0;i<need.length;i+=100){
+    const chunk=need.slice(i,i+100), paths=[];
+    chunk.forEach(m=>paths.push(m.thumb_path||m.image_path,m.image_path));
+    const {data,error}=await sb.storage.from(BUCKET).createSignedUrls(paths,SIGN_TTL);
+    if(error){console.error(error);continue}
+    chunk.forEach((m,k)=>urlCache.set(m.id,{thumb:data[k*2]?.signedUrl,full:data[k*2+1]?.signedUrl,t:Date.now()}));
+  }
+}
 async function urls(id){
-  if(urlCache.has(id)) return urlCache.get(id);
-  const v=await imgGet(id); if(!v) return {};
-  const o={thumb:URL.createObjectURL(v.thumb),full:URL.createObjectURL(v.full)};
-  urlCache.set(id,o); return o;
+  const c=urlCache.get(id); if(fresh(c)) return c;
+  const m=memories.find(x=>x.id===id); if(!m) return {};
+  await signMany([m]); return urlCache.get(id)||{};
+}
+const fromRow=r=>({id:r.id,title:r.title||'',date:r.taken_on||'',place:r.place||'',album:r.album||'',story:r.story||'',tags:r.tags||[],
+  fav:!!r.favorite,w:r.width,h:r.height,image_path:r.image_path,thumb_path:r.thumb_path,created:Date.parse(r.created_at)||0});
+const toRow=m=>({title:m.title||null,taken_on:m.date||null,place:m.place||null,album:m.album||null,story:m.story||null,tags:m.tags||[],favorite:!!m.fav});
+async function cloudLoad(){
+  const {data,error}=await sb.from('memories').select('*').order('taken_on',{ascending:false,nullsFirst:false});
+  if(error) throw error; return data.map(fromRow);
+}
+async function cloudAdd(meta,fullBlob,thumbBlob,w,h){
+  const id=crypto.randomUUID(), base=`${currentUser.id}/${id}`;
+  const up=(path,blob)=>sb.storage.from(BUCKET).upload(path,blob,{contentType:'image/jpeg',cacheControl:'31536000',upsert:false});
+  const [a,b]=await Promise.all([up(base+'.jpg',fullBlob),up(base+'_thumb.jpg',thumbBlob)]);
+  if(a.error||b.error){sb.storage.from(BUCKET).remove([base+'.jpg',base+'_thumb.jpg']);throw a.error||b.error}
+  const {data,error}=await sb.from('memories').insert({id,...toRow(meta),image_path:base+'.jpg',thumb_path:base+'_thumb.jpg',width:w,height:h}).select().single();
+  if(error){sb.storage.from(BUCKET).remove([base+'.jpg',base+'_thumb.jpg']);throw error}
+  const m=fromRow(data);
+  urlCache.set(id,{thumb:URL.createObjectURL(thumbBlob),full:URL.createObjectURL(fullBlob),t:Date.now()});
+  return m;
+}
+async function cloudUpdate(m){const {error}=await sb.from('memories').update(toRow(m)).eq('id',m.id);if(error)throw error}
+async function cloudDelete(m){
+  const {error}=await sb.from('memories').delete().eq('id',m.id); if(error) throw error;
+  await sb.storage.from(BUCKET).remove([m.image_path,m.thumb_path].filter(Boolean));
+}
+/* sync status pill */
+function syncPill(text,done){
+  let el=$('#syncPill');
+  if(!text){el?.remove();return}
+  if(!el){el=document.createElement('div');el.id='syncPill';el.className='toast';el.style.animation='none';document.body.append(el)}
+  el.innerHTML=text; if(done) setTimeout(()=>el.remove(),2600);
+}
+/* move photos stored on this device (old version) up to the cloud */
+async function migrateLocal(){
+  try{await openDB()}catch(e){return}
+  let local; try{local=await dbAll()}catch(e){return}
+  if(!local.length) return;
+  let ok=0;
+  for(let i=0;i<local.length;i++){
+    syncPill(`☁️ กำลังย้ายรูปในเครื่องขึ้นคลาวด์ ${i+1}/${local.length}`);
+    const lm=local[i];
+    try{
+      const v=await imgGet(lm.id);
+      if(!v){await dbDel(lm.id);continue}
+      const m=await cloudAdd(lm,v.full,v.thumb,lm.w,lm.h);
+      if(lm.fav){m.fav=true;await cloudUpdate(m)}
+      memories.push(m); await dbDel(lm.id); ok++;
+      if(ok%3===0||i===local.length-1) render();
+    }catch(err){console.error('migrate',err)}
+  }
+  render();
+  syncPill(ok===local.length?`✓ ย้ายรูปขึ้นคลาวด์ครบ ${ok} รูปแล้ว`:`ย้ายได้ ${ok}/${local.length} รูป จะลองที่เหลืออีกครั้งตอนเปิดหน้าครั้งหน้า`,true);
 }
 const ICON={
   cal:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -646,7 +709,7 @@ function renderGrid(){
     html+=`</div></section>`;
   }
   main.innerHTML=html;
-  for(const img of main.querySelectorAll('img[data-thumb]')) urls(img.dataset.thumb).then(u=>img.src=u.thumb);
+  signMany(list).then(()=>{for(const img of main.querySelectorAll('img[data-thumb]')) urls(img.dataset.thumb).then(u=>{if(u.thumb)img.src=u.thumb})});
   io?.disconnect();
   io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const el=e.target;const sib=[...el.parentNode.children].indexOf(el);setTimeout(()=>el.classList.add('in'),(sib%6)*70);io.unobserve(el)}}),{rootMargin:'0px 0px -8% 0px'});
   main.querySelectorAll('.card').forEach(c=>io.observe(c));
@@ -691,16 +754,15 @@ async function openAdd(files){
         const file=files[i], img=await loadImg(file);
         const [full,thumb]=await Promise.all([resize(img,2400,.9),resize(img,800,.84)]);
         URL.revokeObjectURL(img.src);
-        const id=uid();
         let date=f.date;
         if(files.length>1&&f.autoDate) date=(await exifDate(file))||date;
-        await imgPut(id,{full:full.blob,thumb:thumb.blob});
-        const m={id,title:f.title,date,place:f.place,album:f.album,story:f.story,tags:f.tags,w:thumb.w,h:thumb.h,fav:false,created:Date.now()+i};
-        await dbPut(m); memories.push(m); ok++;
+        btn.innerHTML=`<span>Uploading ${i+1}/${files.length}…</span>`;
+        const m=await cloudAdd({title:f.title,date,place:f.place,album:f.album,story:f.story,tags:f.tags},full.blob,thumb.blob,thumb.w,thumb.h);
+        memories.push(m); ok++;
       }catch(err){console.error(err)}
       $('#prog i').style.width=((i+1)/files.length*100)+'%';
     }
-    closeModal(); render(); toast(ok===files.length?`บันทึก ${ok} ความทรงจำแล้ว ✨`:`บันทึก ${ok}/${files.length} (บางไฟล์อ่านไม่ได้)`);
+    closeModal(); render(); toast(ok===files.length?`บันทึก ${ok} ความทรงจำขึ้นคลาวด์แล้ว ✨`:`บันทึกได้ ${ok}/${files.length} รูป (บางไฟล์อัปโหลดไม่สำเร็จ ลองใหม่อีกครั้ง)`);
     window.scrollTo({top:0,behavior:'smooth'});
   };
 }
@@ -727,17 +789,20 @@ function openEdit(id){
   modal(`<div class="mhead"><div><h3>Edit <em>frame.</em></h3><small>แก้ไขความทรงจำ</small></div><button class="ibtn" data-close aria-label="ปิด">✕</button></div>
     <div class="mbody">${formHTML(m)}</div>
     <div class="mfoot"><button class="pill line" id="delBtn" style="margin-right:auto;color:var(--rose)"><span>Delete</span></button><button class="pill line" data-close><span>Cancel</span></button><button class="pill solid" id="saveEdit"><span>Save →</span></button></div>`);
-  $('#saveEdit').onclick=async()=>{const f=readForm();delete f.autoDate;Object.assign(m,f);await dbPut(m);closeModal();render();toast('บันทึกแล้ว')};
+  $('#saveEdit').onclick=async()=>{const f=readForm();delete f.autoDate;const old={...m};Object.assign(m,f);
+    try{await cloudUpdate(m);closeModal();render();toast('บันทึกแล้ว')}catch(e){Object.assign(m,old);toast('บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง')}};
   $('#delBtn').onclick=()=>removeMem(id);
 }
 async function removeMem(id){
   if(!confirm('ลบความทรงจำนี้ถาวร?')) return;
-  await dbDel(id); memories=memories.filter(m=>m.id!==id);
-  const u=urlCache.get(id); if(u){URL.revokeObjectURL(u.thumb);URL.revokeObjectURL(u.full);urlCache.delete(id)}
+  const m=memories.find(x=>x.id===id);
+  try{await cloudDelete(m)}catch(e){return toast('ลบไม่สำเร็จ ลองใหม่อีกครั้ง')}
+  memories=memories.filter(x=>x.id!==id); urlCache.delete(id);
   closeModal(); closeLB(); render(); toast('ลบแล้ว');
 }
 async function toggleFav(id,btn){
-  const m=memories.find(x=>x.id===id); m.fav=!m.fav; await dbPut(m);
+  const m=memories.find(x=>x.id===id); m.fav=!m.fav;
+  try{await cloudUpdate(m)}catch(e){m.fav=!m.fav;toast('บันทึกไม่สำเร็จ');return}
   if(btn){btn.classList.toggle('on',m.fav);btn.classList.add('pop');setTimeout(()=>btn.classList.remove('pop'),500)}
   if(view==='fav') render(); else {renderStats(); if(deck[deckPos]?.id===id) renderNow(m)}
 }
@@ -776,7 +841,7 @@ async function openLB(id,list){
       <div class="actions">
         <button class="pill line" data-lb="fav"><span>${m.fav?'♥ Loved':'♡ Love'}</span></button>
         <button class="pill line" data-lb="edit"><span>Edit</span></button>
-        <a class="pill line" href="${u.full}" download="${esc((m.title||'lumora')+'.jpg')}"><span>Download</span></a>
+        <button class="pill line" data-lb="dl"><span>Download</span></button>
       </div>
     </aside>`;
   el.onclick=async e=>{
@@ -786,6 +851,7 @@ async function openLB(id,list){
     if(a==='next') lbStep(1);
     if(a==='fav'){await toggleFav(m.id);openLB(m.id,lbList)}
     if(a==='edit'){closeLB();openEdit(m.id)}
+    if(a==='dl'){try{const bl=await (await fetch((await urls(m.id)).full)).blob();const x=document.createElement('a');x.href=URL.createObjectURL(bl);x.download=(m.title||'lumora')+'.jpg';x.click()}catch(err){toast('ดาวน์โหลดไม่สำเร็จ')}}
   };
   let sx=null; el.ontouchstart=e=>sx=e.touches[0].clientX;
   el.ontouchend=e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>60)lbStep(dx<0?1:-1);sx=null};
@@ -799,8 +865,8 @@ const b64ToBlob=async s=>(await fetch(s)).blob();
 function openBackup(){
   $('#umenu').classList.add('hidden');
   modal(`<div class="mhead"><div><h3>Backup <em>&amp; restore.</em></h3><small>สำรองและนำเข้าข้อมูล</small></div><button class="ibtn" data-close aria-label="ปิด">✕</button></div>
-    <div class="mbody"><p style="color:var(--dim);line-height:1.8">ตอนนี้รูปทั้งหมดเก็บอยู่ในเบราว์เซอร์ของเครื่องนี้ ถ้าล้างข้อมูลเบราว์เซอร์หรือเปลี่ยนเครื่อง รูปจะไม่ตามไปด้วย
-      แนะนำให้ <b style="color:var(--amber2)">ส่งออกไฟล์สำรอง</b> เก็บไว้เป็นระยะ แล้วนำเข้าบนเครื่องใหม่ได้</p>
+    <div class="mbody"><p style="color:var(--dim);line-height:1.8">รูปทั้งหมดเก็บอยู่บน<b style="color:var(--amber2)">คลาวด์</b>แล้ว ล็อกอินเครื่องไหนก็เห็นรูปเดียวกัน
+      ถ้าอยากเก็บสำรองไว้กับตัวอีกชั้น กดส่งออกเป็นไฟล์ได้ และนำเข้าไฟล์สำรองจากเวอร์ชันเก่าได้</p>
       <div class="progress hidden" id="prog"><i></i></div></div>
     <div class="mfoot"><button class="pill line" id="impBtn"><span>Import</span></button><button class="pill solid" id="expBtn"><span>Export ${memories.length} frames →</span></button></div>`);
   $('#expBtn').onclick=exportAll; $('#impBtn').onclick=()=>$('#importFile').click();
@@ -810,8 +876,12 @@ async function exportAll(){
   $('#prog').classList.remove('hidden');
   const out=[];
   for(let i=0;i<memories.length;i++){
-    const m=memories[i], v=await imgGet(m.id);
-    out.push({...m,full:await blobToB64(v.full),thumb:await blobToB64(v.thumb)});
+    const m=memories[i], u=await urls(m.id);
+    try{
+      const [fb,tb]=await Promise.all([fetch(u.full).then(r=>r.blob()),fetch(u.thumb).then(r=>r.blob())]);
+      const {image_path,thumb_path,...rest}=m;
+      out.push({...rest,full:await blobToB64(fb),thumb:await blobToB64(tb)});
+    }catch(err){console.error(err)}
     $('#prog i').style.width=((i+1)/memories.length*100)+'%';
   }
   const blob=new Blob([JSON.stringify({app:'lumora',version:1,exported:new Date().toISOString(),memories:out})],{type:'application/json'});
@@ -822,13 +892,17 @@ $('#importFile').onchange=async e=>{
   const file=e.target.files[0]; e.target.value=''; if(!file) return;
   try{
     const data=JSON.parse(await file.text()); if(data.app!=='lumora') throw 0;
-    const have=new Set(memories.map(m=>m.id)); let n=0;
+    const sig=m=>[m.title,m.date,m.place,m.w,m.h].join('|');
+    const have=new Set(memories.map(sig)); let n=0;
     $('#prog')?.classList.remove('hidden');
     for(let i=0;i<data.memories.length;i++){
       const {full,thumb,...m}=data.memories[i];
-      if(have.has(m.id)) continue;
-      await imgPut(m.id,{full:await b64ToBlob(full),thumb:await b64ToBlob(thumb)});
-      await dbPut(m); memories.push(m); n++;
+      if(have.has(sig(m))) continue;
+      try{
+        const nm=await cloudAdd(m,await b64ToBlob(full),await b64ToBlob(thumb),m.w,m.h);
+        if(m.fav){nm.fav=true;await cloudUpdate(nm)}
+        memories.push(nm); n++;
+      }catch(err){console.error(err)}
       const p=$('#prog i'); if(p) p.style.width=((i+1)/data.memories.length*100)+'%';
     }
     closeModal(); render(); toast(`นำเข้า ${n} ความทรงจำ`);
@@ -923,9 +997,13 @@ $('#logoutBtn').onclick=async()=>{await sb.auth.signOut()};
 /* ============ INIT ============ */
 (async()=>{
   if(!await requireAuth()) return;
-  try{await openDB();memories=await dbAll();navigator.storage?.persist?.()}
-  catch(e){$('#main').innerHTML='<div class="empty"><h3>Storage unavailable.</h3><p>เบราว์เซอร์นี้ไม่รองรับการเก็บข้อมูล ลองเปิดด้วย Chrome, Safari หรือ Edge (ไม่ใช่โหมดไม่ระบุตัวตน)</p></div>';return}
+  moveGlider();
+  try{memories=await cloudLoad()}
+  catch(e){console.error(e);$('#main').innerHTML='<div class="empty"><h3>Can\'t reach the archive.</h3><p>โหลดข้อมูลจากคลาวด์ไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วรีเฟรชหน้าอีกครั้ง</p></div>';return}
+  await signMany(memories.slice(0,60));
   render(); moveGlider();
+  signMany(memories.slice(60));
+  migrateLocal();
 })();
 </script>
 </body>
