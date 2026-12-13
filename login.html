@@ -1,161 +1,277 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>เข้าสู่ระบบ — LUMORA</title>
-<meta name="theme-color" content="#14110f">
+<title>LUMORA — The Archive of Light</title>
+<meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=IBM+Plex+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Oswald:wght@300;400;500&family=JetBrains+Mono:wght@300;400&family=IBM+Plex+Sans+Thai:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#14110f;--bg2:#1c1815;--card:#221d19;--line:#3a312a;--ink:#f3e9dc;--muted:#a8998a;--gold:#e8b86b;--gold2:#f6d9a8;--rose:#d97a6c;--ok:#8fbf8a;
-  --serif:'Fraunces',Georgia,serif;--sans:'IBM Plex Sans Thai',system-ui,sans-serif}
+:root{
+  --black:#050404; --ink:#efe7da; --dim:#9a8f82; --faint:#4a433c; --amber:#e9b872; --amber2:#f7d9a3; --red:#e0574a; --sub:#fff3c4;
+  --display:'Cormorant Garamond',Georgia,serif; --caps:'Oswald','Arial Narrow',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,monospace; --thai:'IBM Plex Sans Thai',sans-serif;
+  --bar:clamp(34px,6vh,64px);
+}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-weight:300;min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}
+html,body{height:100%}
+body{background:var(--black);color:var(--ink);font-family:var(--caps);overflow:hidden}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 .hidden{display:none!important}
 
-/* left: visual */
-.visual{position:relative;overflow:hidden;background:#0e0c0a;display:flex;flex-direction:column;justify-content:flex-end;padding:56px}
-.visual::before{content:"";position:absolute;inset:0;background:
-  radial-gradient(circle at 30% 30%,rgba(232,184,107,.35),transparent 45%),
-  radial-gradient(circle at 75% 65%,rgba(217,122,108,.25),transparent 40%),
-  radial-gradient(circle at 50% 100%,rgba(232,184,107,.15),transparent 60%)}
-.orbs{position:absolute;inset:0}
-.orbs i{position:absolute;border-radius:50%;background:var(--gold);filter:blur(1px);box-shadow:0 0 22px 6px rgba(232,184,107,.5);animation:float 9s ease-in-out infinite}
-@keyframes float{50%{transform:translateY(-26px);opacity:.55}}
-.frames{position:absolute;top:12%;left:50%;transform:translateX(-50%);width:340px;height:340px}
-.frames div{position:absolute;width:180px;height:220px;border-radius:12px;background:linear-gradient(160deg,#3a2f26,#1d1814);border:6px solid #f3e9dc;box-shadow:0 20px 50px rgba(0,0,0,.6)}
-.frames div:nth-child(1){left:0;top:40px;transform:rotate(-12deg);background:linear-gradient(160deg,#c98a5a,#5a3a2a)}
-.frames div:nth-child(2){left:80px;top:0;transform:rotate(4deg);background:linear-gradient(160deg,#6b8fae,#2a3a4a);z-index:2}
-.frames div:nth-child(3){left:160px;top:60px;transform:rotate(14deg);background:linear-gradient(160deg,#8fae7a,#344a2a)}
-.visual .copy{position:relative;z-index:3}
-.logo{font-family:var(--serif);font-size:24px;letter-spacing:.14em;display:flex;align-items:center;gap:10px;margin-bottom:28px}
-.logo .dot{width:12px;height:12px;border-radius:50%;background:var(--gold);box-shadow:0 0 18px 4px rgba(232,184,107,.55)}
-.visual h1{font-family:var(--serif);font-weight:300;font-size:clamp(36px,4.4vw,58px);line-height:1.08}
-.visual h1 em{color:var(--gold);font-style:italic}
-.visual p{color:var(--muted);margin-top:14px;max-width:420px;line-height:1.7}
+/* ===== CINEMA STAGE ===== */
+.stage{position:fixed;inset:0;overflow:hidden}
+.scene{position:absolute;inset:0;opacity:0;transition:opacity 2.4s ease}
+.scene.on{opacity:1}
+.scene svg{position:absolute;inset:-6%;width:112%;height:112%}
+.scene.on svg{animation:kenburns 14s ease-out forwards}
+@keyframes kenburns{from{transform:scale(1) translate(0,0)}to{transform:scale(1.1) translate(-2%,-1.5%)}}
+.mist{position:absolute;left:-50%;width:200%;height:40%;bottom:12%;background:radial-gradient(ellipse at center,rgba(255,255,255,.14),transparent 60%);filter:blur(20px);animation:drift 40s linear infinite}
+.mist.b{bottom:28%;opacity:.6;animation-duration:60s;animation-direction:reverse}
+@keyframes drift{from{transform:translateX(-10%)}to{transform:translateX(10%)}}
 
-/* right: form */
-.panel{display:grid;place-items:center;padding:40px 24px;background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(232,184,107,.08),transparent 70%)}
-.box{width:min(400px,100%)}
-.box h2{font-family:var(--serif);font-weight:400;font-size:34px}
-.box .sub{color:var(--muted);margin:6px 0 28px}
-.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:4px;margin-bottom:26px}
-.tabs button{padding:10px;border-radius:999px;transition:.2s;color:var(--muted)}
-.tabs button.on{background:var(--ink);color:var(--bg);font-weight:500}
-.field{margin-bottom:16px}
-label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
-.inp-wrap{position:relative}
-.inp{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:13px 14px;outline:none;transition:.2s}
-.inp:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(232,184,107,.15)}
-.eye{position:absolute;right:10px;top:50%;transform:translateY(-50%);padding:6px;opacity:.6}
-.eye:hover{opacity:1}
-.row{display:flex;justify-content:space-between;align-items:center;margin:-4px 0 20px;font-size:14px}
-.link{color:var(--gold2);text-decoration:underline;text-underline-offset:3px}
-.btn{width:100%;padding:14px;border-radius:12px;background:var(--gold);color:#1a140d;font-weight:500;transition:.2s;display:flex;justify-content:center;align-items:center;gap:10px}
-.btn:hover{background:var(--gold2)}
+/* grain + vignette + scanline */
+.grain{position:fixed;inset:-50%;width:200%;height:200%;pointer-events:none;opacity:.13;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:grain .9s steps(6) infinite}
+@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-4%,3%)}40%{transform:translate(3%,-5%)}60%{transform:translate(-6%,-2%)}80%{transform:translate(5%,4%)}100%{transform:translate(0,0)}}
+.vignette{position:fixed;inset:0;pointer-events:none;background:
+  radial-gradient(ellipse 75% 70% at 40% 50%,transparent 40%,rgba(0,0,0,.75) 100%),
+  linear-gradient(90deg,rgba(0,0,0,.55),transparent 35%,transparent 55%,rgba(0,0,0,.8))}
+.flicker{position:fixed;inset:0;pointer-events:none;background:#fff;opacity:0;animation:flicker 7s infinite}
+@keyframes flicker{0%,96%,100%{opacity:0}97%{opacity:.025}98%{opacity:0}99%{opacity:.02}}
+
+/* letterbox */
+.bar{position:fixed;left:0;right:0;height:var(--bar);background:#000;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(18px,3vw,44px);
+  font-family:var(--mono);font-size:11px;letter-spacing:.18em;color:var(--dim);text-transform:uppercase}
+.bar.top{top:0;animation:barIn 1.4s cubic-bezier(.7,0,.2,1) both}
+.bar.bot{bottom:0;animation:barIn2 1.4s cubic-bezier(.7,0,.2,1) both}
+@keyframes barIn{from{height:50vh}}
+@keyframes barIn2{from{height:50vh}}
+.brand{font-family:var(--caps);font-weight:400;font-size:15px;letter-spacing:.55em;color:var(--ink);display:flex;align-items:center;gap:12px}
+.brand i{width:7px;height:7px;border-radius:50%;background:var(--amber);box-shadow:0 0 12px 3px rgba(233,184,114,.6)}
+.rec{display:flex;align-items:center;gap:10px}
+.rec b{width:8px;height:8px;border-radius:50%;background:var(--red);animation:blink 1.2s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.tc{color:var(--ink);font-variant-numeric:tabular-nums}
+.meta-r{display:flex;gap:28px;align-items:center}
+
+/* scrubber */
+.scrub{display:flex;align-items:center;gap:16px;flex:1;max-width:520px}
+.scrub .track{flex:1;height:2px;background:var(--faint);position:relative}
+.scrub .track i{position:absolute;inset:0 auto 0 0;background:var(--amber);width:0}
+.scrub .marks{position:absolute;inset:0;display:flex;justify-content:space-between}
+.scrub .marks span{width:1px;height:8px;margin-top:-3px;background:var(--dim)}
+
+/* ===== LAYOUT ===== */
+.wrap{position:fixed;inset:var(--bar) 0;z-index:10;display:grid;grid-template-columns:1.25fr minmax(360px,440px);align-items:center;padding:0 clamp(24px,5vw,90px);gap:5vw}
+
+/* title card */
+.titlecard{align-self:end;padding-bottom:calc(13vh + 10px);max-width:720px}
+.chapter{font-family:var(--mono);font-size:11px;letter-spacing:.35em;color:var(--amber);display:flex;align-items:center;gap:14px;margin-bottom:22px;text-transform:uppercase}
+.chapter::before{content:"";width:42px;height:1px;background:var(--amber)}
+.titlecard h1{font-family:var(--display);font-weight:300;font-size:clamp(44px,7.2vw,112px);line-height:.92;letter-spacing:-.01em}
+.titlecard h1 em{font-style:italic;color:var(--amber2)}
+.titlecard h1 .ln{display:block;overflow:hidden}
+.titlecard h1 .ln span{display:block;animation:rise 1.6s cubic-bezier(.2,.8,.2,1) both}
+.titlecard h1 .ln:nth-child(2) span{animation-delay:.25s}
+@keyframes rise{from{transform:translateY(105%)}}
+.lede{font-family:var(--display);font-size:clamp(17px,1.5vw,21px);color:var(--dim);font-style:italic;margin-top:24px;max-width:460px;line-height:1.5;animation:fade 2s 1s both}
+@keyframes fade{from{opacity:0}}
+
+/* subtitle (Thai) */
+.subtitle{position:fixed;left:50%;bottom:calc(var(--bar) + 26px);transform:translateX(-50%);z-index:12;
+  font-family:var(--thai);font-weight:500;font-size:clamp(15px,1.5vw,20px);color:var(--sub);text-align:center;
+  text-shadow:0 0 2px #000,0 2px 6px rgba(0,0,0,.9);transition:opacity .6s;max-width:80vw;pointer-events:none}
+.subtitle.out{opacity:0}
+
+/* scene caption (lower-left info) */
+.caption{position:fixed;left:clamp(24px,5vw,90px);top:calc(var(--bar) + 28px);z-index:12;font-family:var(--mono);font-size:10.5px;letter-spacing:.22em;color:var(--dim);text-transform:uppercase;line-height:1.9;transition:opacity .8s}
+.caption b{color:var(--ink);font-weight:400}
+
+/* ===== AUTH PANEL (film slate) ===== */
+.panel{position:relative;background:rgba(8,7,6,.62);backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px);
+  border:1px solid rgba(239,231,218,.12);padding:34px 34px 28px;animation:panelIn 1.4s .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes panelIn{from{opacity:0;transform:translateY(24px)}}
+.panel::before,.panel::after{content:"";position:absolute;width:16px;height:16px;border-color:var(--amber);border-style:solid}
+.panel::before{top:-1px;left:-1px;border-width:1px 0 0 1px}
+.panel::after{bottom:-1px;right:-1px;border-width:0 1px 1px 0}
+.slate{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--dim);text-transform:uppercase;padding-bottom:16px;border-bottom:1px solid rgba(239,231,218,.1);margin-bottom:26px}
+.slate b{color:var(--amber);font-weight:400}
+.panel h2{font-family:var(--display);font-weight:400;font-size:38px;line-height:1}
+.panel h2 em{font-style:italic;color:var(--amber2)}
+.panel .sub{font-family:var(--display);font-style:italic;color:var(--dim);font-size:17px;margin:8px 0 26px}
+
+.tabs{display:flex;gap:28px;margin-bottom:26px}
+.tabs button{font-family:var(--caps);font-size:12.5px;letter-spacing:.28em;text-transform:uppercase;color:var(--dim);padding:4px 0;position:relative;transition:color .3s}
+.tabs button::after{content:"";position:absolute;left:0;bottom:-4px;height:1px;width:0;background:var(--amber);transition:width .4s cubic-bezier(.2,.8,.2,1)}
+.tabs button.on{color:var(--ink)}
+.tabs button.on::after{width:100%}
+
+.field{margin-bottom:22px;position:relative}
+.field label{display:flex;justify-content:space-between;font-family:var(--caps);font-size:10.5px;letter-spacing:.3em;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
+.field label small{font-family:var(--thai);letter-spacing:0;text-transform:none;color:var(--faint);font-size:11px}
+.inp{width:100%;background:transparent;border:0;border-bottom:1px solid rgba(239,231,218,.22);padding:10px 34px 10px 0;outline:none;
+  font-family:var(--display);font-size:21px;color:var(--ink);transition:border-color .3s;border-radius:0}
+.inp::placeholder{color:var(--faint);font-style:italic}
+.inp:focus{border-bottom-color:var(--amber)}
+.field .line{position:absolute;left:0;bottom:0;height:1px;width:0;background:var(--amber2);transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.inp:focus ~ .line{width:100%}
+.eye{position:absolute;right:0;bottom:10px;font-family:var(--mono);font-size:10px;letter-spacing:.15em;color:var(--dim);text-transform:uppercase}
+.eye:hover{color:var(--amber)}
+
+.meter{display:flex;gap:4px;margin-top:10px}
+.meter span{flex:1;height:2px;background:var(--faint);transition:background .3s}
+.meterText{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--dim);margin-top:6px;text-transform:uppercase}
+
+.row{display:flex;justify-content:flex-end;margin:-8px 0 24px}
+.link{font-family:var(--display);font-style:italic;font-size:15px;color:var(--dim);border-bottom:1px solid var(--faint)}
+.link:hover{color:var(--amber2);border-color:var(--amber)}
+
+.btn{width:100%;display:flex;justify-content:space-between;align-items:center;padding:17px 22px;background:var(--ink);color:#0b0907;
+  font-family:var(--caps);font-size:13px;letter-spacing:.32em;text-transform:uppercase;font-weight:500;transition:.35s;position:relative;overflow:hidden}
+.btn::before{content:"";position:absolute;inset:0;background:var(--amber);transform:translateX(-101%);transition:transform .5s cubic-bezier(.7,0,.2,1)}
+.btn:hover::before{transform:none}
+.btn > *{position:relative}
+.btn .arr{font-family:var(--mono);letter-spacing:0;transition:transform .35s}
+.btn:hover .arr{transform:translateX(5px)}
 .btn:disabled{opacity:.6;cursor:wait}
-.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:400}
-.btn.ghost:hover{border-color:var(--gold)}
-.spin{width:16px;height:16px;border:2px solid rgba(26,20,13,.3);border-top-color:#1a140d;border-radius:50%;animation:sp .7s linear infinite}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid rgba(239,231,218,.25);margin-top:10px}
+.btn.ghost::before{background:rgba(239,231,218,.08)}
+.spin{width:14px;height:14px;border:1.5px solid rgba(11,9,7,.3);border-top-color:#0b0907;border-radius:50%;animation:sp .7s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
-.msg{padding:12px 14px;border-radius:12px;font-size:14px;margin-bottom:18px;line-height:1.6}
-.msg.err{background:rgba(217,122,108,.12);border:1px solid rgba(217,122,108,.4);color:#f0b2a8}
-.msg.ok{background:rgba(143,191,138,.12);border:1px solid rgba(143,191,138,.4);color:#c5e3c1}
-.meter{height:4px;border-radius:4px;background:var(--line);margin-top:8px;overflow:hidden}
-.meter i{display:block;height:100%;width:0;transition:.3s}
-.hint{font-size:12px;color:var(--muted);margin-top:6px}
-.foot{margin-top:26px;text-align:center;font-size:13px;color:var(--muted)}
-.box > *{animation:rise .5s both}
-@keyframes rise{from{opacity:0;transform:translateY(10px)}}
 
+.msg{font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;line-height:1.7;padding:12px 14px;margin-bottom:20px;border-left:2px solid}
+.msg.err{border-color:var(--red);background:rgba(224,87,74,.08);color:#f2b0a8}
+.msg.ok{border-color:var(--amber);background:rgba(233,184,114,.08);color:var(--amber2)}
+.msg .th{display:block;font-family:var(--thai);font-size:12.5px;opacity:.8;margin-top:2px;letter-spacing:0}
+
+.foot{margin-top:22px;font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;color:var(--faint);text-transform:uppercase;display:flex;justify-content:space-between}
+
+.view{animation:viewIn .6s both}
+@keyframes viewIn{from{opacity:0;transform:translateY(8px)}}
+
+/* ===== MOBILE ===== */
 @media (max-width:900px){
-  body{grid-template-columns:1fr}
-  .visual{min-height:230px;padding:28px 24px}
-  .frames{display:none}
-  .visual h1{font-size:32px}
-  .visual p{display:none}
-  .logo{margin-bottom:14px}
+  body{overflow:auto}
+  :root{--bar:30px}
+  .stage{position:fixed;height:46vh}
+  .vignette{background:linear-gradient(180deg,rgba(0,0,0,.3),transparent 40%,#050404 100%)}
+  .wrap{position:relative;inset:auto;display:block;padding:calc(var(--bar) + 16px) 20px 40px;min-height:100vh}
+  .titlecard{padding:6vh 0 0;min-height:calc(46vh - var(--bar) - 16px)}
+  .titlecard h1{font-size:clamp(40px,12vw,64px)}
+  .lede,.caption,.meta-r .hide-m,.scrub{display:none}
+  .subtitle{position:absolute;top:calc(46vh - 40px);bottom:auto;font-size:13px;white-space:nowrap;max-width:none}
+  .foot span:last-child{display:none}
+  .panel{margin-top:44px;padding:26px 22px 22px;background:rgba(14,12,10,.92)}
+  .bar.bot{display:none}
+  .bar{font-size:9.5px}
+  .brand{font-size:12px;letter-spacing:.45em}
 }
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
-<section class="visual" aria-hidden="true">
-  <div class="orbs" id="orbs"></div>
-  <div class="frames"><div></div><div></div><div></div></div>
-  <div class="copy">
-    <div class="logo"><span class="dot"></span>LUMORA</div>
-    <h1>ทุกภาพคือ<em>แสง</em><br>ของวันที่ผ่านมา</h1>
-    <p>เก็บรูปและเรื่องราวไว้บนคลาวด์อย่างปลอดภัย เปิดดูได้จากทุกเครื่อง และมีแค่คุณที่เห็น</p>
-  </div>
-</section>
+<!-- background scenes -->
+<div class="stage" id="stage"></div>
+<div class="grain"></div>
+<div class="vignette"></div>
+<div class="flicker"></div>
 
-<section class="panel">
-  <div class="box">
+<!-- letterbox bars -->
+<div class="bar top">
+  <div class="brand"><i></i>LUMORA</div>
+  <div class="meta-r">
+    <span class="hide-m">A Documentary of You</span>
+    <span class="rec"><b></b><span class="tc" id="tc">00:00:00:00</span></span>
+  </div>
+</div>
+<div class="bar bot">
+  <span id="sceneNo">Reel 01 · Scene 01/04</span>
+  <div class="scrub"><div class="track"><i id="prog"></i><div class="marks"><span></span><span></span><span></span><span></span><span></span></div></div></div>
+  <span>4K · 24 FPS · ƒ/1.8</span>
+</div>
+
+<div class="caption" id="caption"></div>
+<div class="subtitle" id="subtitle"></div>
+
+<main class="wrap">
+  <section class="titlecard">
+    <div class="chapter">Chapter One — The Archive</div>
+    <h1><span class="ln"><span>Every frame</span></span><span class="ln"><span>is a <em>memory.</em></span></span></h1>
+    <p class="lede">Your life, told in light. A private archive for the moments that deserve to be remembered.</p>
+  </section>
+
+  <section class="panel" aria-label="Authentication">
+    <div class="slate"><span>Prod. <b>LUMORA</b></span><span id="slateTake">Take 01</span><span id="slateDate"></span></div>
 
     <!-- sign in / sign up -->
-    <div id="authView">
-      <h2 id="title">ยินดีต้อนรับกลับ</h2>
-      <p class="sub" id="subtitle">เข้าสู่ระบบเพื่อเปิดกล่องความทรงจำของคุณ</p>
+    <div id="authView" class="view">
+      <h2 id="title">Welcome <em>back.</em></h2>
+      <p class="sub" id="subtitleTxt">Your story is waiting where you left it.</p>
       <div class="tabs" role="tablist">
-        <button class="on" data-mode="signin" role="tab">เข้าสู่ระบบ</button>
-        <button data-mode="signup" role="tab">สมัครสมาชิก</button>
+        <button class="on" data-mode="signin" role="tab">Sign in</button>
+        <button data-mode="signup" role="tab">Create account</button>
       </div>
       <div id="msg"></div>
       <form id="authForm" novalidate>
         <div class="field hidden" id="nameField">
-          <label for="name">ชื่อที่ใช้แสดง</label>
-          <input class="inp" id="name" autocomplete="name" placeholder="เช่น มะลิ">
+          <label for="name">Your name <small>ชื่อที่ใช้แสดง</small></label>
+          <input class="inp" id="name" autocomplete="name" placeholder="as it appears in the credits">
+          <span class="line"></span>
         </div>
         <div class="field">
-          <label for="email">อีเมล</label>
+          <label for="email">Email <small>อีเมล</small></label>
           <input class="inp" id="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+          <span class="line"></span>
         </div>
         <div class="field">
-          <label for="password">รหัสผ่าน</label>
-          <div class="inp-wrap">
-            <input class="inp" id="password" type="password" autocomplete="current-password" placeholder="อย่างน้อย 8 ตัวอักษร" required minlength="8">
-            <button type="button" class="eye" data-eye="password" aria-label="แสดงรหัสผ่าน">👁</button>
-          </div>
-          <div class="hidden" id="meterWrap"><div class="meter"><i id="meter"></i></div><div class="hint" id="meterText"></div></div>
+          <label for="password">Password <small>รหัสผ่าน</small></label>
+          <input class="inp" id="password" type="password" autocomplete="current-password" placeholder="at least 8 characters" required minlength="8">
+          <span class="line"></span>
+          <button type="button" class="eye" data-eye="password">Show</button>
         </div>
-        <div class="row" id="forgotRow"><span></span><button type="button" class="link" id="forgotBtn">ลืมรหัสผ่าน?</button></div>
-        <button class="btn" id="submit" type="submit">เข้าสู่ระบบ</button>
+        <div class="hidden" id="meterWrap" style="margin:-12px 0 22px">
+          <div class="meter" id="meter"><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="meterText" id="meterText"></div>
+        </div>
+        <div class="row" id="forgotRow"><button type="button" class="link" id="forgotBtn">Forgotten your password?</button></div>
+        <button class="btn" id="submit" type="submit"><span class="lbl">Enter the archive</span><span class="arr">→</span></button>
       </form>
     </div>
 
     <!-- forgot -->
-    <div id="forgotView" class="hidden">
-      <h2>ลืมรหัสผ่าน</h2>
-      <p class="sub">กรอกอีเมลที่ใช้สมัคร เราจะส่งลิงก์ตั้งรหัสผ่านใหม่ไปให้</p>
+    <div id="forgotView" class="view hidden">
+      <h2>Lost the <em>key?</em></h2>
+      <p class="sub">We'll send a reset link to your inbox.</p>
       <div id="msg2"></div>
       <form id="forgotForm" novalidate>
-        <div class="field"><label for="email2">อีเมล</label><input class="inp" id="email2" type="email" autocomplete="email" required></div>
-        <button class="btn" type="submit" id="sendReset">ส่งลิงก์รีเซ็ต</button>
-        <button class="btn ghost" type="button" id="backBtn" style="margin-top:10px">กลับไปหน้าเข้าสู่ระบบ</button>
+        <div class="field"><label for="email2">Email <small>อีเมล</small></label><input class="inp" id="email2" type="email" autocomplete="email" required><span class="line"></span></div>
+        <button class="btn" type="submit" id="sendReset"><span class="lbl">Send reset link</span><span class="arr">→</span></button>
+        <button class="btn ghost" type="button" id="backBtn"><span class="lbl">Back to sign in</span><span class="arr">←</span></button>
       </form>
     </div>
 
-    <!-- set new password (after clicking email link) -->
-    <div id="resetView" class="hidden">
-      <h2>ตั้งรหัสผ่านใหม่</h2>
-      <p class="sub">เลือกรหัสผ่านใหม่ที่จำได้ง่ายแต่เดายาก</p>
+    <!-- set new password -->
+    <div id="resetView" class="view hidden">
+      <h2>A new <em>beginning.</em></h2>
+      <p class="sub">Choose a new password for your archive.</p>
       <div id="msg3"></div>
       <form id="resetForm" novalidate>
-        <div class="field"><label for="newpw">รหัสผ่านใหม่</label>
-          <div class="inp-wrap"><input class="inp" id="newpw" type="password" autocomplete="new-password" minlength="8" required>
-          <button type="button" class="eye" data-eye="newpw" aria-label="แสดงรหัสผ่าน">👁</button></div></div>
-        <button class="btn" type="submit" id="saveNew">บันทึกรหัสผ่านใหม่</button>
+        <div class="field"><label for="newpw">New password <small>รหัสผ่านใหม่</small></label>
+          <input class="inp" id="newpw" type="password" autocomplete="new-password" minlength="8" required><span class="line"></span>
+          <button type="button" class="eye" data-eye="newpw">Show</button></div>
+        <button class="btn" type="submit" id="saveNew"><span class="lbl">Save password</span><span class="arr">→</span></button>
       </form>
     </div>
 
-    <p class="foot">ข้อมูลของคุณถูกเข้ารหัสและเห็นได้เฉพาะบัญชีของคุณ</p>
-  </div>
-</section>
+    <div class="foot"><span>Private · Encrypted</span><span>Only you hold the reel</span></div>
+  </section>
+</main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
@@ -163,110 +279,158 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
 const $=s=>document.querySelector(s);
 let mode='signin';
 
-// decorative orbs
-for(let i=0;i<14;i++){const o=document.createElement('i');const s=2+Math.random()*5;
-  Object.assign(o.style,{width:s+'px',height:s+'px',left:Math.random()*100+'%',top:Math.random()*100+'%',animationDelay:(-Math.random()*9)+'s',opacity:.3+Math.random()*.6});$('#orbs').append(o)}
+/* ================= CINEMA ================= */
+// procedural landscape scenes (no external images)
+const SCENES=[
+  {name:'Dawn',loc:'First light over the ridge',sub:'ทุกเฟรมคือความทรงจำ',sky:['#1b1424','#5a2f3a','#d9825a','#f3c08a'],hills:['#2a1d22','#1c1418','#120d10','#0a0708'],sun:'#ffd9a0',sunY:.58,stars:0},
+  {name:'Morning Mist',loc:'Valley, 06:42 local time',sub:'บางช่วงเวลา… ควรค่าแก่การจดจำ',sky:['#1c2530','#3c5466','#8fa4ad','#cfd6d2'],hills:['#2c3a44','#1f2a32','#151d23','#0b1014'],sun:'#f0efe6',sunY:.42,stars:0},
+  {name:'Golden Hour',loc:'The long way home',sub:'เก็บแสงของวันที่ผ่านมาไว้ที่นี่',sky:['#2a1a10','#7a4320','#d8963f','#f6d08a'],hills:['#3a2414','#26170d','#170e08','#0b0604'],sun:'#fff0c0',sunY:.66,stars:0},
+  {name:'Night Reel',loc:'Under a quiet sky',sub:'และเปิดดูได้อีกครั้ง… ทุกเมื่อที่คิดถึง',sky:['#03040a','#0a0f22','#1a2240','#2c3156'],hills:['#0e1120','#0a0c18','#06070f','#020308'],sun:'#e8ecff',sunY:.22,stars:1}
+];
+function rng(seed){return()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646}}
+function ridge(r,base,amp,rough){
+  let d=`M0 1000 L0 ${base}`;const n=24;let y=base;
+  for(let i=0;i<=n;i++){y=base-amp*(.5+.5*Math.sin(i*rough+r()*2))-r()*amp*.5;d+=` L${(i/n*1600).toFixed(0)} ${y.toFixed(0)}`}
+  return d+' L1600 1000 Z';
+}
+function sceneSVG(s,i){
+  const r=rng(1234+i*97);
+  const g=`g${i}`;
+  let stars='';
+  if(s.stars) for(let k=0;k<160;k++) stars+=`<circle cx="${(r()*1600).toFixed(0)}" cy="${(r()*520).toFixed(0)}" r="${(r()*1.3+.2).toFixed(2)}" fill="#fff" opacity="${(r()*.8+.2).toFixed(2)}"/>`;
+  const hills=s.hills.map((c,k)=>`<path d="${ridge(r,560+k*95,140-k*18,.55+k*.18)}" fill="${c}"/>`).join('');
+  return `<svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>
+    <linearGradient id="${g}s" x1="0" y1="0" x2="0" y2="1">${s.sky.map((c,k)=>`<stop offset="${k/(s.sky.length-1)}" stop-color="${c}"/>`).join('')}</linearGradient>
+    <radialGradient id="${g}g"><stop offset="0" stop-color="${s.sun}" stop-opacity=".9"/><stop offset=".08" stop-color="${s.sun}" stop-opacity=".55"/><stop offset="1" stop-color="${s.sun}" stop-opacity="0"/></radialGradient>
+    <linearGradient id="${g}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient></defs>
+    <rect width="1600" height="1000" fill="url(#${g}s)"/>${stars}
+    <circle cx="1060" cy="${s.sunY*1000}" r="520" fill="url(#${g}g)"/><circle cx="1060" cy="${s.sunY*1000}" r="${s.stars?26:34}" fill="${s.sun}" opacity="${s.stars?.85:.95}"/>
+    ${hills}<rect width="1600" height="1000" fill="url(#${g}h)"/></svg><div class="mist"></div><div class="mist b"></div>`;
+}
+const stage=$('#stage');
+SCENES.forEach((s,i)=>{const d=document.createElement('div');d.className='scene';d.innerHTML=sceneSVG(s,i);stage.append(d)});
+let cur=-1; const DUR=8000;
+function showScene(n){
+  cur=n%SCENES.length; const s=SCENES[cur];
+  stage.querySelectorAll('.scene').forEach((el,i)=>{el.classList.toggle('on',i===cur);if(i===cur){const v=el.querySelector('svg');v.style.animation='none';v.offsetWidth;v.style.animation=''}});
+  $('#sceneNo').textContent=`Reel 01 · Scene ${String(cur+1).padStart(2,'0')}/${String(SCENES.length).padStart(2,'0')}`;
+  const cap=$('#caption');cap.style.opacity=0;
+  setTimeout(()=>{cap.innerHTML=`Scene ${String(cur+1).padStart(2,'0')} — <b>${s.name}</b><br>${s.loc}`;cap.style.opacity=1},500);
+  const st=$('#subtitle');st.classList.add('out');
+  setTimeout(()=>{st.textContent=`[ ${s.sub} ]`;st.classList.remove('out')},900);
+}
+showScene(0); setInterval(()=>showScene(cur+1),DUR);
 
-const TH_ERR={
-  'Invalid login credentials':'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
-  'Email not confirmed':'ยังไม่ได้ยืนยันอีเมล กรุณาเปิดลิงก์ยืนยันในอีเมลของคุณก่อน',
-  'User already registered':'อีเมลนี้สมัครไว้แล้ว ลองเข้าสู่ระบบแทน',
-  'Password should be at least 6 characters.':'รหัสผ่านสั้นเกินไป',
-  'Unable to validate email address: invalid format':'รูปแบบอีเมลไม่ถูกต้อง',
-  'New password should be different from the old password.':'รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม'
+// running timecode + scrubber
+const t0=performance.now();
+(function tick(now){
+  const ms=now-t0, f=Math.floor(ms/1000*24)%24, s=Math.floor(ms/1000);
+  const p=n=>String(n).padStart(2,'0');
+  $('#tc').textContent=`${p(Math.floor(s/3600))}:${p(Math.floor(s/60)%60)}:${p(s%60)}:${p(f)}`;
+  $('#prog').style.width=((ms%(DUR*SCENES.length))/(DUR*SCENES.length)*100)+'%';
+  requestAnimationFrame(tick);
+})(t0);
+const d=new Date();$('#slateDate').textContent=`${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getFullYear()).slice(2)}`;
+
+/* ================= AUTH ================= */
+const ERR={
+  'Invalid login credentials':['Email or password is incorrect.','อีเมลหรือรหัสผ่านไม่ถูกต้อง'],
+  'Email not confirmed':['Please confirm your email first — check your inbox.','ยังไม่ได้ยืนยันอีเมล กรุณากดลิงก์ในอีเมลก่อน'],
+  'User already registered':['This email already has an account. Try signing in.','อีเมลนี้สมัครไว้แล้ว ลองเข้าสู่ระบบแทน'],
+  'Unable to validate email address: invalid format':['That email address looks invalid.','รูปแบบอีเมลไม่ถูกต้อง'],
+  'New password should be different from the old password.':['New password must differ from the old one.','รหัสผ่านใหม่ต้องไม่ซ้ำรหัสเดิม']
 };
-const thErr=e=>{const m=e?.message||String(e);if(/rate limit/i.test(m))return 'ส่งคำขอบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่';return TH_ERR[m]||m};
-const show=(el,text,type='err')=>{$(el).innerHTML=text?`<div class="msg ${type}">${text}</div>`:''};
-const busy=(btn,on,label)=>{btn.disabled=on;btn.innerHTML=on?'<span class="spin"></span>กำลังดำเนินการ…':label};
+const errText=e=>{const m=e?.message||String(e);
+  if(/rate limit/i.test(m)) return ['Too many requests. Please wait a while and try again.','ส่งคำขอบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่'];
+  return ERR[m]||[m,'']};
+const show=(el,pair,type='err')=>{
+  if(!pair){$(el).innerHTML='';return}
+  const [en,th]=Array.isArray(pair)?pair:[pair,''];
+  $(el).innerHTML=`<div class="msg ${type}">${en}${th?`<span class="th">${th}</span>`:''}</div>`;
+};
+const busy=(btn,on,label)=>{btn.disabled=on;btn.innerHTML=on?`<span class="lbl">Rolling…</span><span class="spin"></span>`:`<span class="lbl">${label}</span><span class="arr">→</span>`};
 const goApp=()=>location.replace(appBase+'index.html');
+const validEmail=v=>/^\S+@\S+\.\S+$/.test(v);
+let take=1;const bumpTake=()=>$('#slateTake').textContent='Take '+String(++take).padStart(2,'0');
 
-// mode tabs
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 function setMode(m){
-  mode=m; show('#msg','');
+  mode=m; show('#msg');
   document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
   const up=m==='signup';
-  $('#title').textContent=up?'เริ่มเก็บความทรงจำ':'ยินดีต้อนรับกลับ';
-  $('#subtitle').textContent=up?'สร้างบัญชีใหม่ ใช้เวลาไม่ถึงนาที':'เข้าสู่ระบบเพื่อเปิดกล่องความทรงจำของคุณ';
-  $('#submit').textContent=up?'สร้างบัญชี':'เข้าสู่ระบบ';
+  $('#title').innerHTML=up?'Begin your <em>story.</em>':'Welcome <em>back.</em>';
+  $('#subtitleTxt').textContent=up?'Every archive starts with a single frame.':'Your story is waiting where you left it.';
+  busy($('#submit'),false,up?'Start recording':'Enter the archive');
   $('#nameField').classList.toggle('hidden',!up);
   $('#meterWrap').classList.toggle('hidden',!up);
   $('#forgotRow').classList.toggle('hidden',up);
   $('#password').autocomplete=up?'new-password':'current-password';
+  const v=$('#authView');v.classList.remove('view');v.offsetWidth;v.classList.add('view');
 }
 
-// password strength
 $('#password').oninput=e=>{
   if(mode!=='signup')return;
   const v=e.target.value;let s=0;
   if(v.length>=8)s++;if(v.length>=12)s++;if(/[A-Z]/.test(v)&&/[a-z]/.test(v))s++;if(/\d/.test(v))s++;if(/[^A-Za-z0-9]/.test(v))s++;
-  const lv=[['#d97a6c','อ่อนมาก'],['#d97a6c','อ่อน'],['#e8b86b','พอใช้'],['#e8b86b','ดี'],['#8fbf8a','แข็งแรง'],['#8fbf8a','แข็งแรงมาก']][s];
-  $('#meter').style.width=(s/5*100)+'%';$('#meter').style.background=lv[0];$('#meterText').textContent=v?`ความปลอดภัย: ${lv[1]}`:'';
+  const col=['#e0574a','#e0574a','#e9b872','#e9b872','#a9c98f','#a9c98f'][s];
+  $('#meter').querySelectorAll('span').forEach((x,i)=>x.style.background=i<s?col:'');
+  $('#meterText').textContent=v?['Very weak','Weak','Fair','Good','Strong','Excellent'][s]:'';
 };
+document.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{const i=$('#'+b.dataset.eye);const h=i.type==='password';i.type=h?'text':'password';b.textContent=h?'Hide':'Show'});
 
-// show/hide password
-document.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{const i=$('#'+b.dataset.eye);i.type=i.type==='password'?'text':'password'});
-
-// submit
 $('#authForm').onsubmit=async e=>{
   e.preventDefault();
   const email=$('#email').value.trim(), password=$('#password').value, btn=$('#submit');
-  if(!/^\S+@\S+\.\S+$/.test(email)) return show('#msg','กรุณากรอกอีเมลให้ถูกต้อง');
-  if(password.length<8) return show('#msg','รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร');
-  show('#msg','');
+  if(!validEmail(email)) return show('#msg',['Please enter a valid email.','กรุณากรอกอีเมลให้ถูกต้อง']);
+  if(password.length<8) return show('#msg',['Password must be at least 8 characters.','รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร']);
+  show('#msg'); bumpTake();
   if(mode==='signin'){
     busy(btn,true);
     const {error}=await sb.auth.signInWithPassword({email,password});
-    if(error){busy(btn,false,'เข้าสู่ระบบ');return show('#msg',thErr(error))}
+    if(error){busy(btn,false,'Enter the archive');return show('#msg',errText(error))}
     goApp();
   }else{
     busy(btn,true);
     const {data,error}=await sb.auth.signUp({email,password,options:{
       data:{display_name:$('#name').value.trim()||email.split('@')[0]},
       emailRedirectTo:appBase+'index.html'}});
-    busy(btn,false,'สร้างบัญชี');
-    if(error) return show('#msg',thErr(error));
-    if(data.session) return goApp(); // email confirmation disabled
-    if(data.user && !data.user.identities?.length) return show('#msg','อีเมลนี้สมัครไว้แล้ว ลองเข้าสู่ระบบแทน');
-    show('#msg',`สมัครสำเร็จ! เราส่งลิงก์ยืนยันไปที่ <b>${email.replace(/</g,'&lt;')}</b> แล้ว เปิดอีเมลแล้วกดลิงก์เพื่อเริ่มใช้งาน`,'ok');
+    busy(btn,false,'Start recording');
+    if(error) return show('#msg',errText(error));
+    if(data.session) return goApp();
+    if(data.user && !data.user.identities?.length) return show('#msg',errText({message:'User already registered'}));
+    show('#msg',[`Almost there. We sent a confirmation link to ${email.replace(/</g,'&lt;')}.`,'สมัครสำเร็จ! เปิดอีเมลแล้วกดลิงก์ยืนยันเพื่อเริ่มใช้งาน'],'ok');
   }
 };
 
-// forgot password
-$('#forgotBtn').onclick=()=>{$('#authView').classList.add('hidden');$('#forgotView').classList.remove('hidden');$('#email2').value=$('#email').value;show('#msg2','')};
-$('#backBtn').onclick=()=>{$('#forgotView').classList.add('hidden');$('#authView').classList.remove('hidden')};
+const swap=(from,to)=>{$(from).classList.add('hidden');$(to).classList.remove('hidden')};
+$('#forgotBtn').onclick=()=>{swap('#authView','#forgotView');$('#email2').value=$('#email').value;show('#msg2')};
+$('#backBtn').onclick=()=>swap('#forgotView','#authView');
 $('#forgotForm').onsubmit=async e=>{
   e.preventDefault();const email=$('#email2').value.trim(),btn=$('#sendReset');
-  if(!/^\S+@\S+\.\S+$/.test(email)) return show('#msg2','กรุณากรอกอีเมลให้ถูกต้อง');
+  if(!validEmail(email)) return show('#msg2',['Please enter a valid email.','กรุณากรอกอีเมลให้ถูกต้อง']);
   busy(btn,true);
   const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:appBase+'login.html'});
-  busy(btn,false,'ส่งลิงก์รีเซ็ต');
-  show('#msg2',error?thErr(error):'ถ้ามีบัญชีนี้อยู่ เราได้ส่งลิงก์รีเซ็ตรหัสผ่านไปแล้ว กรุณาตรวจสอบอีเมล (รวมถึงโฟลเดอร์สแปม)',error?'err':'ok');
+  busy(btn,false,'Send reset link');
+  show('#msg2',error?errText(error):['If an account exists, a reset link is on its way. Check spam too.','ถ้ามีบัญชีนี้อยู่ เราส่งลิงก์รีเซ็ตไปแล้ว (ดูในสแปมด้วย)'],error?'err':'ok');
 };
 
-// set new password after recovery link
 let recovering=false;
-sb.auth.onAuthStateChange((event)=>{
-  if(event==='PASSWORD_RECOVERY'){
-    recovering=true;
-    ['#authView','#forgotView'].forEach(s=>$(s).classList.add('hidden'));$('#resetView').classList.remove('hidden');
-  }
+sb.auth.onAuthStateChange(ev=>{
+  if(ev==='PASSWORD_RECOVERY'){recovering=true;['#authView','#forgotView'].forEach(s=>$(s).classList.add('hidden'));$('#resetView').classList.remove('hidden')}
 });
 $('#resetForm').onsubmit=async e=>{
   e.preventDefault();const pw=$('#newpw').value,btn=$('#saveNew');
-  if(pw.length<8) return show('#msg3','รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร');
+  if(pw.length<8) return show('#msg3',['Password must be at least 8 characters.','รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร']);
   busy(btn,true);
   const {error}=await sb.auth.updateUser({password:pw});
-  busy(btn,false,'บันทึกรหัสผ่านใหม่');
-  if(error) return show('#msg3',thErr(error));
-  show('#msg3','เปลี่ยนรหัสผ่านเรียบร้อย กำลังพาไปหน้าความทรงจำ…','ok');setTimeout(goApp,1200);
+  busy(btn,false,'Save password');
+  if(error) return show('#msg3',errText(error));
+  show('#msg3',['Password updated. Rolling to your archive…','เปลี่ยนรหัสผ่านเรียบร้อย'],'ok');setTimeout(goApp,1200);
 };
 
-// error from email link (e.g. expired)
-const hp=new URLSearchParams(location.hash.slice(1));
-if(hp.get('error_description')) show('#msg','ลิงก์หมดอายุหรือใช้แล้ว กรุณาขอลิงก์ใหม่อีกครั้ง');
+if(new URLSearchParams(location.hash.slice(1)).get('error_description'))
+  show('#msg',['This link has expired or was already used. Please request a new one.','ลิงก์หมดอายุหรือถูกใช้แล้ว กรุณาขอลิงก์ใหม่']);
 
-// already signed in? go to app
 setTimeout(async()=>{
   if(recovering) return;
   const {data:{session}}=await sb.auth.getSession();
