@@ -35,8 +35,9 @@ h1 em{font-style:italic;color:#f7d9a3}
 @keyframes rise{from{opacity:0;transform:translateY(40px)}}
 .meta{font-family:var(--mono);font-size:12px;color:rgba(255,255,255,.75);letter-spacing:.12em;margin-top:18px;display:flex;gap:20px;flex-wrap:wrap}
 .play{margin-top:28px;display:inline-flex;align-items:center;gap:10px;padding:14px 24px;border-radius:999px;background:#efe7da;color:#0b0907;font-family:var(--caps);font-size:12px;letter-spacing:.26em;text-transform:uppercase;font-weight:500;width:max-content}
-.grid{columns:4 250px;column-gap:16px;padding:6vh var(--pad) 120px}
-.card{break-inside:avoid;margin-bottom:16px;border-radius:18px;overflow:hidden;position:relative;cursor:zoom-in;background:var(--card);opacity:0;transform:translateY(30px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+.grid{display:flex;gap:16px;align-items:flex-start;padding:6vh var(--pad) 120px}
+.gcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:16px}
+.card{border-radius:18px;overflow:hidden;position:relative;cursor:zoom-in;background:var(--card);opacity:0;transform:translateY(30px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
 .card.in{opacity:1;transform:none}
 .card img{width:100%;height:auto;display:block;transition:transform 1.2s var(--ease)}
 .card:hover img{transform:scale(1.05)}
@@ -73,6 +74,11 @@ const esc=s=>(s??'').toString().replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','
 const TH_M=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 const fmtDate=d=>{if(!d)return'';const x=new Date(d+'T00:00');return `${x.getDate()} ${TH_M[x.getMonth()]} ${x.getFullYear()+543}`};
 let items=[], idx=0;
+function masonry(pairs){
+  const w=innerWidth, n=Math.max(1,Math.min(5,Math.floor((w-40+16)/(250+16)))), cols=Array.from({length:n},()=>({h:0,s:''}));
+  pairs.forEach(([m,html])=>{const c=cols.reduce((a,b)=>b.h<a.h?b:a);c.h+=(m.height&&m.width?m.height/m.width:.75)+.08;c.s+=html});
+  return cols.map(c=>`<div class="gcol">${c.s}</div>`).join('');
+}
 
 function fail(title,msg){$('#app').innerHTML=`<div class="empty"><div><h1 style="font-size:clamp(40px,6vw,72px)">${title}</h1><p>${msg}</p></div></div>`}
 
@@ -102,8 +108,8 @@ function fail(title,msg){$('#app').innerHTML=`<div class="empty"><div><h1 style=
       <div class="meta"><span>${items.length} FRAMES</span>${dates.length?`<span>${fmtDate(dates[0])}${dates.length>1&&dates[0]!==dates[dates.length-1]?' — '+fmtDate(dates[dates.length-1]):''}</span>`:''}</div>
       <button class="play" id="playAll">▶ View all</button>
     </section>
-    <div class="grid">${items.map((m,k)=>`<article class="card" data-k="${k}"><img src="${m.thumb}" alt="${esc(m.title)}" width="${m.width||400}" height="${m.height||300}" loading="lazy">
-      ${m.media_type==='video'?'<span class="vb">▶ VIDEO</span>':''}<div class="m"><b>${esc(m.title)||'Untitled'}</b><small>${[fmtDate(m.taken_on),m.place].filter(Boolean).map(esc).join(' · ')}</small></div></article>`).join('')}</div>
+    <div class="grid">${masonry(items.map((m,k)=>[m,`<article class="card" data-k="${k}"><img src="${m.thumb}" alt="${esc(m.title)}" width="${m.width||400}" height="${m.height||300}" loading="lazy">
+      ${m.media_type==='video'?'<span class="vb">▶ VIDEO</span>':''}<div class="m"><b>${esc(m.title)||'Untitled'}</b><small>${[fmtDate(m.taken_on),m.place].filter(Boolean).map(esc).join(' · ')}</small></div></article>`]))}</div>
     <footer>MADE WITH <a href="./">LUMORA</a></footer>`;
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const el=e.target;setTimeout(()=>el.classList.add('in'),(+el.dataset.k%6)*70);io.unobserve(el)}}),{rootMargin:'0px 0px -6% 0px'});
   document.querySelectorAll('.card').forEach(c=>io.observe(c));

@@ -68,6 +68,8 @@ const css=`
 .pp .strip img:hover{transform:scale(1.05)}
 .pp .hint{font-size:11px;color:var(--dim);margin-top:8px}
 .leaflet-container{background:var(--bg2)!important;font-family:var(--thai)!important}
+:root:not([data-theme=light]) .mapfx .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.55)}
+:root[data-theme=light] .mapfx .leaflet-tile-pane{filter:sepia(.18) saturate(.85) brightness(1.02)}
 .leaflet-control-attribution{background:var(--panel)!important;color:var(--dim)!important;font-size:9px!important}
 .leaflet-control-attribution a{color:var(--dim)!important}
 
@@ -348,8 +350,10 @@ window.openMap=async function(list){
   const light=document.documentElement.dataset.theme==='light';
   map=L.map(el.querySelector('#lmap'),{zoomControl:false,attributionControl:true}).setView([13.75,100.5],5);
   L.control.zoom({position:'bottomright'}).addTo(map);
-  L.tileLayer(`https://{s}.basemaps.cartocdn.com/${light?'light_all':'dark_all'}/{z}/{x}/{y}{r}.png`,{
-    maxZoom:19,subdomains:'abcd',attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>'}).addTo(map);
+  // OpenStreetMap standard tiles — free & open, no API key (tile usage policy: HTTPS, attribution, referrer)
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    maxZoom:19,referrerPolicy:'strict-origin-when-cross-origin',crossOrigin:false,
+    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">แจ้งแก้แผนที่</a>'}).addTo(map);
   await signMany(list);
   const layer=L.layerGroup().addTo(map); const bounds=[];
   const info=el.querySelector('#mInfo');

@@ -193,11 +193,12 @@ header.scrolled .bar{background:var(--bar-bg);backdrop-filter:blur(20px) saturat
 .ghead .rule{flex:1;height:1px;background:var(--line);align-self:center}
 .ghead .ct{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.15em}
 
-.grid{columns:4 250px;column-gap:18px}
-.grid.compact{columns:6 150px;column-gap:10px}
-.grid.compact .card{margin-bottom:10px;border-radius:14px}
+.grid{display:flex;gap:18px;align-items:flex-start}
+.gcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:18px}
+.grid.compact,.grid.compact .gcol{gap:10px}
+.grid.compact .card{border-radius:14px}
 .grid.compact .card .meta{display:none}
-.card{break-inside:avoid;margin-bottom:18px;border-radius:20px;overflow:hidden;background:var(--card);position:relative;cursor:zoom-in;
+.card{border-radius:20px;overflow:hidden;background:var(--card);position:relative;cursor:zoom-in;
   transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(var(--ty,0));transition:transform .5s var(--ease),box-shadow .5s,opacity .9s var(--ease);
   box-shadow:0 0 0 1px rgba(255,255,255,.05);opacity:0;--ty:40px}
 .card.in{opacity:1;--ty:0px}
@@ -394,7 +395,7 @@ input[type=date].inp{color-scheme:dark}
 <div id="layer"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-config.js?v=6"></script>
+<script src="supabase-config.js?v=7"></script>
 <script>
 /* ============ STORAGE (IndexedDB) ============ */
 const DB_NAME='lumora', DB_VER=1;
@@ -738,7 +739,15 @@ async function renderOTD(){
   box.innerHTML=`<div class="otd"><span>On this day · วันนี้ในอดีต</span>${imgs.join('')}</div>`;
 }
 let io;
+function gridCols(){
+  const w=($('#main')?.clientWidth)||innerWidth-40, compact=gridMode==='compact';
+  const min=compact?150:250, gap=compact?10:18, max=compact?7:5;
+  return Math.max(compact?2:1,Math.min(max,Math.floor((w+gap)/(min+gap))));
+}
+let lastCols=0;
+addEventListener('resize',()=>{clearTimeout(window.__gr);window.__gr=setTimeout(()=>{const n=gridCols();if(n!==lastCols){lastCols=n;renderGrid()}},200)});
 function renderGrid(){
+  lastCols=gridCols();
   const main=$('#main');
   const list=filtered();
   $('#countTxt').textContent=memories.length?`${list.length} จาก ${memories.length} ความทรงจำ`:'';
@@ -752,14 +761,17 @@ function renderGrid(){
     const [yy,mm]=k.split('-');
     const head=yy==='0000'?`<h3>Undated</h3><small>ไม่ระบุวันที่</small>`:`<h3>${EN_M[+mm-1]}</h3><span class="yr">${yy}</span><small>${TH_M[+mm-1]} ${+yy+543}</small>`;
     html+=`<section class="group"><div class="ghead">${head}<span class="rule"></span><span class="ct">${pad2(items.length)} FRAMES</span></div><div class="grid ${gridMode==='compact'?'compact':''}">`;
+    // masonry by JS: put each card into the currently shortest column (Safari breaks CSS columns + transforms)
+    const nc=gridCols(), cols=Array.from({length:nc},()=>({h:0,html:''}));
     for(const m of items){
-      html+=`<article class="card" tabindex="0" data-open="${m.id}">
+      const col=cols.reduce((a,b)=>b.h<a.h?b:a); col.h+=(m.h&&m.w?m.h/m.w:.75)+.08;
+      col.html+=`<article class="card" tabindex="0" data-open="${m.id}">
         <img data-thumb="${m.id}" alt="${esc(m.title)}" width="${m.w||400}" height="${m.h||300}" loading="lazy"><div class="shine"></div>${m.type==='video'?`<span class="vbadge">${ICON.play}${fmtDur(m.duration)}</span>`:''}
         <button class="fav ${m.fav?'on':''}" data-fav="${m.id}" aria-label="รายการโปรด">${ICON.heart}</button>
         <div class="meta"><h4>${esc(m.title)||'Untitled'}</h4><p>${[fmtShort(m.date),m.place].filter(Boolean).map(esc).join(' · ')}</p></div>
       </article>`;
     }
-    html+=`</div></section>`;
+    html+=cols.map(c=>`<div class="gcol">${c.html}</div>`).join('')+`</div></section>`;
   }
   main.innerHTML=html;
   signMany(list).then(()=>{for(const img of main.querySelectorAll('img[data-thumb]')) urls(img.dataset.thumb).then(u=>{if(u.thumb)img.src=u.thumb})});
@@ -1076,6 +1088,6 @@ $('#logoutBtn').onclick=async()=>{await sb.auth.signOut()};
   migrateLocal();
 })();
 </script>
-<script src="features.js?v=6"></script>
+<script src="features.js?v=7"></script>
 </body>
 </html>
