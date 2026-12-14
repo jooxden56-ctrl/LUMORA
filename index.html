@@ -215,8 +215,6 @@ header.scrolled .bar{background:var(--bar-bg);backdrop-filter:blur(20px) saturat
 .vbadge{position:absolute;left:12px;top:12px;z-index:3;display:flex;align-items:center;gap:6px;padding:5px 10px 5px 8px;border-radius:999px;background:rgba(0,0,0,.5);backdrop-filter:blur(8px);color:#fff;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em}
 .vbadge svg{width:11px;height:11px}
 .dcard .vbadge{left:auto;right:18px;top:18px}
-.lb video{max-width:100%;max-height:calc(100vh - 80px);border-radius:8px;box-shadow:0 40px 80px rgba(0,0,0,.8);position:relative;background:#000;animation:lbIn .7s var(--ease)}
-@media (max-width:980px){.lb video{max-height:52vh}}
 .who{position:absolute;top:12px;right:12px;z-index:3;display:flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:999px;background:rgba(0,0,0,.5);backdrop-filter:blur(8px);color:#fff;font-size:11.5px;max-width:70%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who i{font-style:normal;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--amber),var(--rose));color:#1a1208;font-family:var(--display);font-size:12px;flex:none}
 .fav{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.4);backdrop-filter:blur(8px);opacity:0;transform:scale(.8);transition:.35s var(--ease);z-index:3}
@@ -261,23 +259,34 @@ input[type=date].inp{color-scheme:dark}
 .progress{height:2px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:18px}
 .progress i{display:block;height:100%;background:var(--amber);width:0;transition:width .3s}
 
-/* ===== LIGHTBOX ===== */
-.lb{position:fixed;inset:0;z-index:55;background:var(--lb-bg);display:grid;grid-template-columns:1fr 380px;animation:fade .35s}
-.lb .stage{position:relative;display:grid;place-items:center;overflow:hidden;padding:40px}
-.lb .stage img{max-width:100%;max-height:calc(100vh - 80px);object-fit:contain;border-radius:8px;box-shadow:0 40px 80px rgba(0,0,0,.8);animation:lbIn .7s var(--ease)}
-@keyframes lbIn{from{opacity:0;transform:scale(.94)}}
+/* ===== LIGHTBOX (clean) ===== */
+.lb{position:fixed;inset:0;z-index:55;background:var(--lb-bg);display:grid;grid-template-columns:1fr 360px;grid-template-rows:100%;animation:fade .3s}
+.lb .stage{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:0;padding:calc(68px + env(safe-area-inset-top)) 70px 30px}
 .lb .bgblur{position:absolute;inset:-10%;background-size:cover;background-position:center;filter:blur(60px) brightness(var(--lb-bright,.35)) saturate(var(--lb-sat,1));opacity:var(--lb-op,1);transform:scale(1.1)}
+.lb .media{position:relative;display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,.4);animation:lbIn .6s var(--ease)}
+.lb video.media{background:transparent;width:100%;height:100%;box-shadow:none;border-radius:0}
+@keyframes lbIn{from{opacity:0;transform:scale(.97)}}
+.lbtop{position:absolute;left:0;right:360px;top:0;z-index:3;display:flex;align-items:center;gap:8px;padding:calc(12px + env(safe-area-inset-top)) 16px 10px}
+.lbtop .count{flex:1;text-align:center;font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--dim)}
+.lbbtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);color:var(--ink);transition:.2s;flex:none;box-shadow:0 4px 14px var(--shadow)}
+.lbbtn:hover{border-color:var(--amber);color:var(--amber2)}
+.lbbtn svg{width:17px;height:17px}
+.lbbtn.on{color:var(--rose)}.lbbtn.on svg{fill:currentColor;stroke:currentColor}
+.lbbtn.danger{color:var(--rose)}
 .lb .nav{position:absolute;top:50%;transform:translateY(-50%);z-index:2}
-.lb .prev{left:20px}.lb .next{right:20px}
-.lb .close{position:absolute;top:20px;left:20px;z-index:2}
-.lb aside{background:var(--bg2);border-left:1px solid var(--line);padding:34px 28px;overflow:auto;display:flex;flex-direction:column;gap:16px}
-.lb aside h2{font-family:var(--display);font-weight:400;font-size:36px;line-height:1.05}
-.lb .num{font-family:var(--mono);font-size:10.5px;letter-spacing:.25em;color:var(--dim)}
-.lb .row{display:flex;gap:12px;align-items:center;color:var(--dim);font-size:14px}
-.lb .story{white-space:pre-wrap;line-height:1.85;color:var(--ink2)}
+.lb .prev{left:14px}.lb .next{right:14px}
+.lb aside{background:var(--bg2);border-left:1px solid var(--line);padding:calc(26px + env(safe-area-inset-top)) 26px 24px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.lb .grab{display:none}
+.lb aside h2{font-family:var(--display);font-weight:400;font-size:30px;line-height:1.12}
+.lb .meta2{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--dim)}
+.lb .meta2 span{display:flex;align-items:center;gap:6px}
+.lb .more{display:flex;flex-direction:column;gap:14px}
+.lb .story{white-space:pre-wrap;line-height:1.8;color:var(--ink2);font-size:14.5px}
+.lb .sum{display:none}
+@keyframes sheetUp{from{transform:translateY(40%);opacity:.6}}
+@keyframes lbIn{from{opacity:0;transform:scale(.94)}}
 .tags{display:flex;gap:6px;flex-wrap:wrap}
 .tag{font-family:var(--mono);font-size:11px;padding:4px 12px;border-radius:999px;border:1px solid rgba(233,184,114,.3);color:var(--amber2)}
-.lb .actions{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap}
 
 .toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--on-ink);padding:13px 24px;border-radius:999px;z-index:80;font-weight:500;font-size:14px;animation:toast .5s var(--ease);box-shadow:0 20px 40px rgba(0,0,0,.5)}
 @keyframes toast{from{opacity:0;transform:translate(-50%,20px)}}
@@ -293,10 +302,22 @@ input[type=date].inp{color-scheme:dark}
   .now{min-height:0;margin-top:28px}
   .hide-m{display:none!important}
   .fab{display:grid}
-  .lb{grid-template-columns:1fr;grid-template-rows:1fr auto}
-  .lb aside{max-height:44vh;border-left:0;border-top:1px solid var(--line)}
-  .lb .stage{padding:56px 10px 10px}
-  .lb .stage img{max-height:52vh}
+  .lb{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
+  .lb .stage{padding:calc(62px + env(safe-area-inset-top)) 12px 26px}
+  .lb .nav{display:none}
+  .lbtop{right:0}
+  .lb aside{border-left:0;border-radius:22px 22px 0 0;padding:6px 20px calc(14px + env(safe-area-inset-bottom));gap:6px;overflow:hidden;cursor:pointer;margin-top:-16px;position:relative;z-index:4;box-shadow:0 -8px 30px var(--shadow)}
+  .lb .grab{display:block;width:38px;height:4px;border-radius:2px;background:var(--line2);margin:4px auto 6px;flex:none}
+  .lb aside h2{font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lb .meta2{font-size:12.5px}
+  .lb .more{display:none}
+  .lb .sum{display:flex;align-items:center;gap:12px;font-size:12.5px;color:var(--dim);padding:6px 0 2px;text-align:left}
+  .lb .sum b{margin-left:auto;font-weight:400;color:var(--ink)}
+  .lb.open::after{content:"";position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:3;animation:fade .3s}
+  .lb.open aside{position:fixed;left:0;right:0;bottom:0;max-height:80vh;overflow-y:auto;cursor:auto;margin:0;z-index:5;animation:sheetUp .45s var(--ease)}
+  .lb.open .more{display:flex}
+  .lb.open .sum{display:none}
+  .lb.open aside h2{white-space:normal}
   .form{grid-template-columns:1fr}
   .toolbar{top:72px}
   .vtoggle{margin-left:0}
@@ -412,7 +433,7 @@ input[type=date].inp{color-scheme:dark}
 <div id="layer"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-config.js?v=11"></script>
+<script src="supabase-config.js?v=12"></script>
 <script>
 /* ============ STORAGE (IndexedDB) ============ */
 const DB_NAME='lumora', DB_VER=1;
@@ -960,31 +981,39 @@ async function openLB(id,list){
   let el=$('#lb');
   if(!el){el=document.createElement('div');el.id='lb';el.className='lb';document.body.append(el);document.body.style.overflow='hidden'}
   const m=lbList[lbIdx], u=await urls(m.id);
+  const SV=(d,extra='')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+  const IC={x:SV('<path d="M6 6l12 12M18 6 6 18"/>'),heart:SV('<path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/>'),
+    edit:SV('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'),dl:SV('<path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/>'),rm:SV('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>')};
+  const metaBits=[m.date?`<span>${ICON.cal}${fmtDate(m.date)}</span>`:'',m.place?`<span>${ICON.pin}${esc(m.place)}</span>`:'',
+    m.album?`<span>${ICON.alb}${esc(m.album)}</span>`:'',m.sharedAlbum?`<span>👥 ${esc(albumName(m.sharedAlbum))}${isMine(m)?'':` · ${esc(whoName(m))}`}</span>`:''].join('');
+  el.classList.remove('open');
   el.innerHTML=`<div class="stage">
       <div class="bgblur" style="background-image:url('${u.thumb}')"></div>
-      ${m.type==='video'&&u.video?`<video src="${u.video}" poster="${u.full}" controls autoplay playsinline></video>`:`<img src="${u.full}" alt="${esc(m.title)}" style="position:relative">`}
-      <button class="ibtn close" data-lb="close" aria-label="ปิด">✕</button>
-      ${lbList.length>1?`<button class="ibtn nav prev" data-lb="prev" aria-label="ก่อนหน้า">${ICON.l}</button><button class="ibtn nav next" data-lb="next" aria-label="ถัดไป">${ICON.r}</button>`:''}
+      ${m.type==='video'&&u.video?`<video class="media" src="${u.video}" poster="${u.full}" controls autoplay playsinline></video>`:`<img class="media" src="${u.full}" alt="${esc(m.title)}">`}
+      ${lbList.length>1?`<button class="lbbtn nav prev" data-lb="prev" aria-label="ก่อนหน้า">${ICON.l}</button><button class="lbbtn nav next" data-lb="next" aria-label="ถัดไป">${ICON.r}</button>`:''}
+    </div>
+    <div class="lbtop">
+      <button class="lbbtn" data-lb="close" aria-label="ปิด">${IC.x}</button>
+      <span class="count">${pad2(lbIdx+1)} / ${pad2(lbList.length)}</span>
+      ${isMine(m)?`<button class="lbbtn ${m.fav?'on':''}" data-lb="fav" aria-label="รายการโปรด">${IC.heart}</button><button class="lbbtn" data-lb="edit" aria-label="แก้ไข">${IC.edit}</button>`:''}
+      ${!isMine(m)&&iOwnAlbum(m.sharedAlbum)?`<button class="lbbtn danger" data-lb="rm" aria-label="เอาออกจากอัลบั้ม">${IC.rm}</button>`:''}
+      <button class="lbbtn" data-lb="dl" aria-label="ดาวน์โหลด">${IC.dl}</button>
     </div>
     <aside class="swap">
-      <div class="num">FRAME ${pad2(lbIdx+1)} / ${pad2(lbList.length)}</div>
-      <h2>${esc(m.title)||'<i style="color:var(--dim)">Untitled</i>'}</h2>
-      ${m.date?`<div class="row">${ICON.cal}${fmtDate(m.date)}</div>`:''}
-      ${m.place?`<div class="row">${ICON.pin}${esc(m.place)}</div>`:''}
-      ${m.album?`<div class="row">${ICON.alb}${esc(m.album)}</div>`:''}
-      ${m.sharedAlbum?`<div class="row">👥&nbsp;${esc(albumName(m.sharedAlbum))}${isMine(m)?'':` · อัปโดย ${esc(whoName(m))}`}</div>`:''}
-      ${m.story?`<div class="story">${esc(m.story)}</div>`:''}
-      ${(m.tags||[]).length?`<div class="tags">${m.tags.map(t=>`<span class="tag">#${esc(t)}</span>`).join('')}</div>`:''}
-      <div id="lbSocial" data-mem="${m.id}"></div>
-      <div class="actions">
-        ${isMine(m)?`<button class="pill line" data-lb="fav"><span>${m.fav?'♥︎ Loved':'♡︎ Love'}</span></button>
-        <button class="pill line" data-lb="edit"><span>Edit</span></button>`:''}
-        ${!isMine(m)&&iOwnAlbum(m.sharedAlbum)?`<button class="pill line" data-lb="rm" style="color:var(--rose)"><span>ลบออกจากอัลบั้ม</span></button>`:''}
-        <button class="pill line" data-lb="dl"><span>Download</span></button>
+      <div class="grab" data-lb="sheet"></div>
+      <h2 data-lb="sheet">${esc(m.title)||'<i style="color:var(--dim)">Untitled</i>'}</h2>
+      ${metaBits?`<div class="meta2" data-lb="sheet">${metaBits}</div>`:''}
+      <button class="sum" data-lb="sheet"><span id="lbSum"></span><b>รายละเอียด · คอมเมนต์ ⌃</b></button>
+      <div class="more">
+        ${m.story?`<div class="story">${esc(m.story)}</div>`:''}
+        ${(m.tags||[]).length?`<div class="tags">${m.tags.map(t=>`<span class="tag">#${esc(t)}</span>`).join('')}</div>`:''}
+        <div id="lbSocial" data-mem="${m.id}"></div>
       </div>
     </aside>`;
   el.onclick=async e=>{
+    if(el.classList.contains('open')&&!e.target.closest('aside')){el.classList.remove('open');return}
     const a=e.target.closest('[data-lb]')?.dataset.lb; if(!a) return;
+    if(a==='sheet'){if(matchMedia('(max-width:980px)').matches)el.classList.toggle('open');return}
     if(a==='close') closeLB();
     if(a==='prev') lbStep(-1);
     if(a==='next') lbStep(1);
@@ -993,8 +1022,10 @@ async function openLB(id,list){
     if(a==='edit'){closeLB();openEdit(m.id)}
     if(a==='dl'){try{const uu=await urls(m.id),isV=m.type==='video'&&uu.video;const bl=await (await fetch(isV?uu.video:uu.full)).blob();const x=document.createElement('a');x.href=URL.createObjectURL(bl);x.download=(m.title||'lumora')+(isV?'.'+(m.video_path.split('.').pop()):'.jpg');x.click()}catch(err){toast('ดาวน์โหลดไม่สำเร็จ')}}
   };
-  let sx=null; el.ontouchstart=e=>sx=e.touches[0].clientX;
-  el.ontouchend=e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>60)lbStep(dx<0?1:-1);sx=null};
+  const stg=el.querySelector('.stage'); let sx=null,sy=null;
+  stg.ontouchstart=e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY};
+  stg.ontouchend=e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
+    if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy))lbStep(dx<0?1:-1); else if(dy>90&&Math.abs(dy)>Math.abs(dx)&&m.type!=='video')closeLB(); sx=null};
 }
 function lbStep(d){if(lbList.length<2)return;lbIdx=(lbIdx+d+lbList.length)%lbList.length;openLB(lbList[lbIdx].id,lbList)}
 function closeLB(){$('#lb')?.remove();document.body.style.overflow='';restartAuto()}
@@ -1097,7 +1128,7 @@ document.addEventListener('click',e=>{
   if(!e.target.closest('#userBox')) $('#umenu').classList.add('hidden');
 });
 document.addEventListener('keydown',e=>{
-  if($('#lb')){if(e.key==='Escape')closeLB();if(e.key==='ArrowLeft')lbStep(-1);if(e.key==='ArrowRight')lbStep(1);return}
+  if($('#lb')){if(e.key==='Escape'){$('#lb').classList.contains('open')?$('#lb').classList.remove('open'):closeLB()}if(e.key==='ArrowLeft')lbStep(-1);if(e.key==='ArrowRight')lbStep(1);return}
   if($('#ov')){if(e.key==='Escape')closeModal();return}
   if(e.key==='/'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();openSearch();return}
   if(document.activeElement.tagName==='INPUT') return;
@@ -1151,6 +1182,6 @@ $('#logoutBtn').onclick=async()=>{await sb.auth.signOut()};
   migrateLocal();
 })();
 </script>
-<script src="features.js?v=11"></script>
+<script src="features.js?v=12"></script>
 </body>
 </html>

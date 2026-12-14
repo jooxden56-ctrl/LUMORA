@@ -1248,6 +1248,7 @@ function fillSocial(){
   const box=$('#lbSocial'); if(!box) return;
   const id=box.dataset.mem, m=memories.find(x=>x.id===id); if(!m){box.innerHTML='';return}
   const rs=reactions.get(id)||[], cs=comments.get(id)||[], me=currentUser.id;
+  const sum=$('#lbSum'); if(sum) sum.textContent=[rs.length?`❤︎ ${rs.length}`:'',cs.length?`💬 ${cs.length}`:''].filter(Boolean).join('  ')||'ยังไม่มีคอมเมนต์';
   const keep=$('#cmText')?.value||'';
   box.innerHTML=`<div class="rx">${EMOJI.map(e=>{const who=rs.filter(r=>r.emoji===e);const mine=who.some(r=>r.user_id===me);
       return `<button data-rx="${e}" class="${mine?'mine':''}" title="${esc(who.map(r=>r.display_name||'').join(', '))}">${e}${who.length?`<small>${who.length}</small>`:''}</button>`}).join('')}</div>
