@@ -238,6 +238,23 @@ body.selecting .card .tagwho{opacity:0}
 `;document.head.append(st)})();
 
 /* ================= HELPERS ================= */
+/* Phones: a plain download lands in the Files app, where Instagram can't see it.
+   Use the share sheet instead → "Save Image / Save Video" puts it in Photos, or pick Instagram directly. */
+const touchy=()=>matchMedia('(hover:none) and (pointer:coarse)').matches;
+window.saveOrShare=async function(blob,name){
+  const type=blob.type||(/\.mp4$/i.test(name)?'video/mp4':/\.mov$/i.test(name)?'video/quicktime':'image/jpeg');
+  const file=new File([blob],name.replace(/[\\/:*?"<>|]/g,'').slice(0,60)||'lumora',{type});
+  if(touchy()&&navigator.canShare?.({files:[file]})){
+    try{await navigator.share({files:[file]});return}
+    catch(e){
+      if(e.name==='AbortError') return;
+      // the tap "expired" while the file was loading → ask for one more tap
+      if(e.name==='NotAllowedError'&&window.toastAction) return toastAction('ไฟล์พร้อมแล้ว','บันทึก / แชร์',()=>navigator.share({files:[file]}).catch(()=>{}),10000);
+    }
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.append(a);a.click();a.remove();
+  if(touchy()) toast('ไฟล์อยู่ในแอป Files › ดาวน์โหลด');
+};
 const X_ICON={
   bell:'',
   lock:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10.5" width="16" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>',
@@ -635,7 +652,7 @@ async function openVideoMaker(list,title){
         <div class="sum"><span>ความยาว</span><b id="vLen"></b></div>
         <button class="pill solid go" id="vGo"><span>🎬 Render video</span></button>
         <div class="vprog"><i id="vBar"></i></div>
-        <div class="done" id="vDone"><button class="pill solid sm" id="vDl"><span>ดาวน์โหลด</span></button>${navigator.share?`<button class="pill line sm" id="vShare"><span>แชร์…</span></button>`:''}<button class="pill line sm" id="vAgain"><span>ทำใหม่</span></button></div>
+        <div class="done" id="vDone"><button class="pill solid sm" id="vDl"><span>${touchy()?'บันทึกลงรูปภาพ / ส่ง IG':'ดาวน์โหลด'}</span></button>${navigator.share&&!touchy()?`<button class="pill line sm" id="vShare"><span>แชร์…</span></button>`:''}<button class="pill line sm" id="vAgain"><span>ทำใหม่</span></button></div>
         <p class="note" id="vNote">ระหว่างสร้าง ให้เปิดหน้านี้ค้างไว้ อย่าสลับแอป · คลิปเล่นจริงตามความยาว</p>
       </div></div>`,
     ()=>{busy=false;stopAll()});
@@ -731,7 +748,7 @@ async function openVideoMaker(list,title){
     const v=document.createElement('video'); v.src=outURL; v.controls=true; v.playsInline=true; v.autoplay=true; can.replaceWith(v);
     el.classList.add('finished'); go.disabled=false; go.innerHTML='<span>🎬 Render again</span>';
     const fname=`${(el.querySelector('#vTitle').value.trim()||'lumora').replace(/[^\p{L}\p{N} _-]/gu,'').slice(0,40)||'lumora'}.${ext}`;
-    el.querySelector('#vDl').onclick=()=>{const a=document.createElement('a');a.href=outURL;a.download=fname;document.body.append(a);a.click();a.remove()};
+    el.querySelector('#vDl').onclick=()=>saveOrShare(blob,fname);
     if(el.querySelector('#vShare')) el.querySelector('#vShare').onclick=async()=>{const f=new File([blob],fname,{type:mime});
       if(navigator.canShare?.({files:[f]})) navigator.share({files:[f],title:fname}).catch(()=>{}); else toast('แชร์ไฟล์ไม่ได้ในเครื่องนี้ กดดาวน์โหลดแทน')};
     el.querySelector('#vAgain').onclick=()=>{v.replaceWith(can);el.classList.remove('finished');pv0=performance.now();preview()};

@@ -1047,7 +1047,7 @@ async function openLB(id,list){
     if(a==='fav'){await toggleFav(m.id);openLB(m.id,lbList)}
     if(a==='rm'){removeMem(m.id)}
     if(a==='edit'){closeLB();openEdit(m.id)}
-    if(a==='dl'){try{const uu=await urls(m.id),isV=m.type==='video'&&uu.video;const bl=await (await fetch(isV?uu.video:uu.full)).blob();const x=document.createElement('a');x.href=URL.createObjectURL(bl);x.download=(m.title||'lumora')+(isV?'.'+(m.video_path.split('.').pop()):'.jpg');x.click()}catch(err){toast('ดาวน์โหลดไม่สำเร็จ')}}
+    if(a==='dl'){try{const uu=await urls(m.id),isV=m.type==='video'&&uu.video;const bl=await (await fetch(isV?uu.video:uu.full)).blob();const fn=(m.title||'lumora')+(isV?'.'+(m.video_path.split('.').pop()):'.jpg');if(window.saveOrShare)return saveOrShare(bl,fn);const x=document.createElement('a');x.href=URL.createObjectURL(bl);x.download=fn;x.click()}catch(err){toast('ดาวน์โหลดไม่สำเร็จ')}}
   };
   attachSheetDrag(el);
   const stg=el.querySelector('.stage'); let sx=null,sy=null;
@@ -1274,6 +1274,6 @@ $('#logoutBtn').onclick=async()=>{await sb.auth.signOut()};
 })();
 </script>
 <script src="features.js?v=19"></script>
-<script src="extras.js?v=3"></script>
+<script src="extras.js?v=4"></script>
 </body>
 </html>
