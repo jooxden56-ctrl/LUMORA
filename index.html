@@ -381,6 +381,7 @@ input[type=date].inp{color-scheme:dark}
       <button class="sbtn" id="sBtn" aria-label="ค้นหา"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       <input id="q" type="search" placeholder="ค้นหา ชื่อ สถานที่ แท็ก…" aria-label="ค้นหา">
     </div>
+    <button class="ibtn" id="bellBtn" aria-label="การแจ้งเตือน" title="การแจ้งเตือน"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><b class="nbadge" id="nBadge" hidden></b></button>
     <button class="ibtn" id="themeBtn" aria-label="สลับธีม สว่าง/มืด" title="สลับธีม"></button>
     <button class="ibtn hide-m" id="menuBtn" title="สำรองข้อมูล / Backup">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
@@ -452,7 +453,7 @@ input[type=date].inp{color-scheme:dark}
 <div id="layer"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-config.js?v=18"></script>
+<script src="supabase-config.js?v=19"></script>
 <script>
 /* ============ STORAGE (IndexedDB) ============ */
 const DB_NAME='lumora', DB_VER=1;
@@ -508,8 +509,8 @@ async function urls(id){
 const fromRow=r=>({id:r.id,title:r.title||'',date:r.taken_on||'',place:r.place||'',album:r.album||'',story:r.story||'',tags:r.tags||[],
   fav:!!r.favorite,w:r.width,h:r.height,image_path:r.image_path,thumb_path:r.thumb_path,created:Date.parse(r.created_at)||0,
   type:r.media_type||'image',video_path:r.video_path||null,duration:r.duration||0,lat:r.lat??null,lng:r.lng??null,
-  sharedAlbum:r.shared_album_id||null,owner:r.user_id,deletedAt:r.deleted_at||null});
-const toRow=m=>({title:m.title||null,taken_on:m.date||null,place:m.place||null,album:m.album||null,story:m.story||null,tags:m.tags||[],favorite:!!m.fav,lat:m.lat??null,lng:m.lng??null,shared_album_id:m.sharedAlbum||null});
+  sharedAlbum:r.shared_album_id||null,owner:r.user_id,deletedAt:r.deleted_at||null,mood:r.mood||null,hidden:!!r.hidden});
+const toRow=m=>({title:m.title||null,taken_on:m.date||null,place:m.place||null,album:m.album||null,story:m.story||null,tags:m.tags||[],favorite:!!m.fav,lat:m.lat??null,lng:m.lng??null,shared_album_id:m.sharedAlbum||null,mood:m.mood||null,hidden:!!m.hidden&&!m.sharedAlbum});
 async function cloudLoad(){
   const {data,error}=await sb.from('memories').select('*').order('taken_on',{ascending:false,nullsFirst:false});
   if(error) throw error;
@@ -641,12 +642,13 @@ const albumName=id=>(window.sharedAlbums||[]).find(a=>a.id===id)?.name||'';
 const iOwnAlbum=id=>(window.sharedAlbums||[]).some(a=>a.id===id&&a.owner_id===currentUser?.id);
 
 /* ============ FILTER ============ */
+const vis=()=>memories.filter(m=>!m.hidden);
 function filtered(){
   const q=query.trim().toLowerCase();
-  const list=memories.filter(m=>
-    (view!=='fav'||m.fav) && (view!=='shared'||m.sharedAlbum) &&
+  const list=memories.filter(m=>!m.hidden &&
+    (view!=='fav'||m.fav) && (view!=='shared'||m.sharedAlbum||window.isTaggedMe?.(m)) &&
     (!album||(album.startsWith('shared:')?m.sharedAlbum===album.slice(7):m.album===album)) && (!year||m.date?.startsWith(year)) &&
-    (!q||[m.title,m.story,m.place,m.album,albumName(m.sharedAlbum),isMine(m)?'':whoName(m),(m.tags||[]).join(' ')].join(' ').toLowerCase().includes(q)));
+    (!q||[m.title,m.story,m.place,m.album,albumName(m.sharedAlbum),isMine(m)?'':whoName(m),(m.tags||[]).join(' '),window.searchExtra?.(m)||''].join(' ').toLowerCase().includes(q)));
   list.sort((a,b)=>(sort==='desc'?-1:1)*((a.date||'').localeCompare(b.date||'')||a.created-b.created));
   return list;
 }
@@ -790,6 +792,7 @@ function countUp(el,to){
   (function f(t){const p=Math.min(1,(t-t0)/d),e=1-Math.pow(1-p,3);el.textContent=Math.round(from+(to-from)*e);if(p<1)requestAnimationFrame(f)})(t0);
 }
 function renderStats(){
+  const memories=vis();
   const places=new Set(memories.map(m=>m.place).filter(Boolean)).size;
   const albums=new Set(memories.map(m=>m.album).filter(Boolean)).size;
   const yrs=memories.map(m=>+m.date?.slice(0,4)).filter(Boolean);
@@ -800,6 +803,7 @@ function renderStats(){
   box.querySelectorAll('b').forEach((b,i)=>countUp(b,data[i][0]));
 }
 function renderFilters(){
+  const memories=vis();
   const albums=[...new Set(memories.map(m=>m.album).filter(Boolean))].sort();
   const years=[...new Set(memories.map(m=>m.date?.slice(0,4)).filter(Boolean))].sort().reverse();
   const sh=window.sharedAlbums||[];
@@ -810,7 +814,7 @@ function renderFilters(){
 }
 async function renderOTD(){
   const md=today().slice(5), y=today().slice(0,4);
-  const hits=memories.filter(m=>m.date&&m.date.slice(5)===md&&m.date.slice(0,4)!==y).slice(0,6);
+  const hits=vis().filter(m=>m.date&&m.date.slice(5)===md&&m.date.slice(0,4)!==y).slice(0,6);
   const box=$('#otd');
   if(!hits.length){box.innerHTML='';return}
   const imgs=await Promise.all(hits.map(async m=>`<img src="${(await urls(m.id)).thumb}" alt="${esc(m.title)}" data-open="${m.id}" title="${esc(m.title)} · ${m.date.slice(0,4)}">`));
@@ -828,7 +832,7 @@ function renderGrid(){
   lastCols=gridCols();
   const main=$('#main');
   const list=filtered();
-  $('#countTxt').textContent=memories.length?`${list.length} จาก ${memories.length} ความทรงจำ`:'';
+  $('#countTxt').textContent=memories.length?`${list.length} จาก ${vis().length} ความทรงจำ`:'';
   if(!memories.length){
     main.innerHTML=`<div class="empty"><h3>The archive is <em style="color:var(--amber2)">empty.</em></h3><p>ลากรูปมาวางที่ไหนก็ได้บนหน้านี้ หรือกดปุ่มด้านล่าง</p><button class="pill solid" onclick="pickFiles()"><span>+ Add your first memory</span></button></div>`;return}
   if(!list.length){main.innerHTML=`<div class="empty"><h3>No frames found.</h3><p>ไม่พบความทรงจำ ลองเปลี่ยนคำค้นหรือตัวกรอง</p></div>`;return}
@@ -846,8 +850,8 @@ function renderGrid(){
       col.html+=`<article class="card" tabindex="0" data-open="${m.id}">
         <img data-thumb="${m.id}" alt="${esc(m.title)}" width="${m.w||400}" height="${m.h||300}" loading="lazy"><div class="shine"></div>${m.type==='video'?`<span class="vbadge">${ICON.play}${fmtDur(m.duration)}</span>`:''}
         ${isMine(m)?`<button class="fav ${m.fav?'on':''}" data-fav="${m.id}" aria-label="รายการโปรด">${ICON.heart}</button>`:`<span class="who" title="อัปโดย ${esc(whoName(m))}"><i>${esc(whoName(m).trim().charAt(0).toUpperCase())}</i>${esc(whoName(m))}</span>`}
-        <span class="soc" data-soc="${m.id}"></span><span class="selmark"></span>
-        <div class="meta"><h4>${esc(m.title)||'Untitled'}</h4><p>${[fmtShort(m.date),m.place].filter(Boolean).map(esc).join(' · ')}</p></div>
+        <span class="soc" data-soc="${m.id}"></span><span class="selmark"></span>${window.cardExtra?cardExtra(m):''}
+        <div class="meta"><h4>${window.moodEmoji?moodEmoji(m):''}${esc(m.title)||'Untitled'}</h4><p>${[fmtShort(m.date),m.place].filter(Boolean).map(esc).join(' · ')}</p></div>
       </article>`;
     }
     html+=cols.map(c=>`<div class="gcol">${c.html}</div>`).join('')+`</div></section>`;
@@ -917,11 +921,12 @@ async function openAdd(files){
           if(files.length>1&&f.autoDate) date=(file.__date!==undefined?file.__date:await exifDate(file))||date;
         }
         btn.innerHTML=`<span>Uploading ${i+1}/${files.length}${video?' · video':''}…</span>`;
-        const meta={title:f.title,date,place:f.place,album:f.album,story:f.story,tags:f.tags,sharedAlbum:f.sharedAlbum||null};
+        const meta={title:f.title,date,place:f.place,album:f.album,story:f.story,tags:f.tags,sharedAlbum:f.sharedAlbum||null,mood:f.mood||null,hidden:!!f.hidden};
         if(f.pin){meta.lat=f.pin.lat;meta.lng=f.pin.lng}
         else if(window.geoFor){const g=await geoFor(meta.place);if(g){meta.lat=g.lat;meta.lng=g.lng}}
         const m=await cloudAdd(meta,full.blob,thumb.blob,thumb.w,thumb.h,video);
         memories.push(m); ok++;
+        if(f.tagUsers&&f.tagUsers.length&&window.syncTags) await syncTags(m,f.tagUsers);
       }catch(err){console.error(err);lastErr=err}
       $('#prog i').style.width=((i+1)/files.length*100)+'%';
     }
@@ -938,6 +943,7 @@ function formHTML(m={},multi=false){
       ${multi?`<label class="chk"><input type="checkbox" id="f_auto" checked> ใช้วันที่จากข้อมูลในรูป (EXIF) ถ้ามี</label>`:''}</div>
     <div><label>Place <small>สถานที่</small></label><input class="inp" id="f_place" value="${esc(m.place)}" placeholder="เช่น ดอยอินทนนท์"></div>
     <div class="full pinbox"><div class="pinrow"><button type="button" class="pill line sm" id="pinBtn" style="letter-spacing:.02em;font-family:var(--thai);text-transform:none;font-size:13px"><span>📍 ${m.lat!=null?'แก้หมุดบนแผนที่':'ปักหมุดบนแผนที่'}</span></button><span class="pininfo" id="pinInfo">${m.lat!=null?`ปักหมุดแล้ว · ${(+m.lat).toFixed(4)}, ${(+m.lng).toFixed(4)}`:'ไม่บังคับ · ถ้าไม่ปัก ระบบจะหาจากชื่อสถานที่'}</span></div><div class="pinmap hidden" id="pinMap"></div></div>
+    ${window.extraFormHTML?extraFormHTML(m):''}
     ${(window.sharedAlbums||[]).length?`<div class="full"><label>Shared album <small>แชร์เข้าอัลบั้มร่วม (เพื่อนในอัลบั้มจะเห็น)</small></label>
       <select class="inp" id="f_shared"><option value="">— ไม่แชร์ (เห็นคนเดียว) —</option>${window.sharedAlbums.map(a=>`<option value="${a.id}" ${(m.sharedAlbum||window.__defaultShared)===a.id?'selected':''}>👥 ${esc(a.name)}</option>`).join('')}</select></div>`:''}
     <div><label>Album <small>อัลบั้ม</small></label><input class="inp" id="f_album" list="albumList" value="${esc(m.album)}" placeholder="เช่น ทริปเชียงใหม่">
@@ -950,7 +956,7 @@ function readForm(){
   return {title:$('#f_title').value.trim(),date:$('#f_date').value,place:$('#f_place').value.trim(),
     album:$('#f_album').value.trim(),story:$('#f_story').value.trim(),
     tags:$('#f_tags').value.split(/[,，]/).map(s=>s.trim()).filter(Boolean),autoDate:$('#f_auto')?.checked,
-    pin:window.__pin||null,sharedAlbum:$('#f_shared')?$('#f_shared').value||null:undefined};
+    pin:window.__pin||null,sharedAlbum:$('#f_shared')?$('#f_shared').value||null:undefined,...(window.extraReadForm?extraReadForm():{})};
 }
 function openEdit(id){
   const m=memories.find(x=>x.id===id);
@@ -959,10 +965,11 @@ function openEdit(id){
     <div class="mfoot"><button class="pill line" id="delBtn" style="margin-right:auto;color:var(--rose)"><span>Delete</span></button><button class="pill line" data-close><span>Cancel</span></button><button class="pill solid" id="saveEdit"><span>Save →</span></button></div>`);
   window.attachPinPicker&&attachPinPicker(m);
   $('#saveEdit').onclick=async()=>{const f=readForm();delete f.autoDate;const old={...m};const pin=f.pin;delete f.pin;if(f.sharedAlbum===undefined)delete f.sharedAlbum;
+    const tagUsers=f.tagUsers;delete f.tagUsers;
     if(pin){f.lat=pin.lat;f.lng=pin.lng}
     else if(f.place!==m.place){f.lat=null;f.lng=null;if(f.place&&window.geoFor){const g=await geoFor(f.place);if(g){f.lat=g.lat;f.lng=g.lng}}}
     Object.assign(m,f);
-    try{await cloudUpdate(m);closeModal();render();toast('บันทึกแล้ว')}catch(e){Object.assign(m,old);toast('บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง')}};
+    try{await cloudUpdate(m);if(tagUsers&&window.syncTags)await syncTags(m,tagUsers);closeModal();render();toast(m.hidden&&!old.hidden?'ย้ายเข้าอัลบั้มลับแล้ว 🔒':'บันทึกแล้ว')}catch(e){Object.assign(m,old);toast('บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง')}};
   $('#delBtn').onclick=()=>removeMem(id);
 }
 async function removeMem(id){
@@ -1004,7 +1011,7 @@ async function openLB(id,list){
   const IC={x:SV('<path d="M6 6l12 12M18 6 6 18"/>'),heart:SV('<path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/>'),
     edit:SV('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'),dl:SV('<path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/>'),rm:SV('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>')};
   const metaBits=[m.date?`<span>${ICON.cal}${fmtDate(m.date)}</span>`:'',m.place?`<span>${ICON.pin}${esc(m.place)}</span>`:'',
-    m.album?`<span>${ICON.alb}${esc(m.album)}</span>`:'',m.sharedAlbum?`<span>👥 ${esc(albumName(m.sharedAlbum))}${isMine(m)?'':` · ${esc(whoName(m))}`}</span>`:''].join('');
+    m.album?`<span>${ICON.alb}${esc(m.album)}</span>`:'',m.sharedAlbum?`<span>👥 ${esc(albumName(m.sharedAlbum))}${isMine(m)?'':` · ${esc(whoName(m))}`}</span>`:'',window.lbExtraMeta?lbExtraMeta(m):''].join('');
   el.classList.remove('open');
   el.innerHTML=`<div class="stage">
       <div class="bgblur" style="background-image:url('${u.thumb}')"></div>
@@ -1266,6 +1273,7 @@ $('#logoutBtn').onclick=async()=>{await sb.auth.signOut()};
   migrateLocal();
 })();
 </script>
-<script src="features.js?v=18"></script>
+<script src="features.js?v=19"></script>
+<script src="extras.js?v=1"></script>
 </body>
 </html>

@@ -467,7 +467,7 @@ window.openReview=async function(yearSel){
   const years=[...new Set(memories.map(m=>m.date?.slice(0,4)).filter(Boolean))].sort().reverse();
   if(!years.length) return toast('ยังไม่มีความทรงจำที่ระบุวันที่');
   const Y=yearSel&&years.includes(yearSel)?yearSel:years[0];
-  const list=memories.filter(m=>m.date?.startsWith(Y)).sort((a,b)=>a.date.localeCompare(b.date)||a.created-b.created);
+  const list=memories.filter(m=>!m.hidden&&m.date?.startsWith(Y)).sort((a,b)=>a.date.localeCompare(b.date)||a.created-b.created);
   await signMany(list);
   const th=m=>(urlCache.get(m.id)||{}).thumb||'';
   const full=m=>(urlCache.get(m.id)||{}).full||th(m);
