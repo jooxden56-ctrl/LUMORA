@@ -809,7 +809,7 @@ window.openCustomize=function(){
   el.querySelector('.sw').onclick=e=>{const b=e.target.closest('[data-acc]');if(!b)return;el.querySelectorAll('[data-acc]').forEach(x=>x.classList.toggle('on',x===b));upd('accent',b.dataset.acc)};
   el.querySelector('#czReset').onclick=()=>{if(!confirm('คืนค่าเริ่มต้นทั้งหมด?'))return;prefs={...PREF_DEFAULT};savePrefs();el.remove();openCustomize()};
 };
-$('#customBtn')?.addEventListener('click',e=>{e.stopPropagation();openCustomize()});
+$('#customBtn')?.addEventListener('click',e=>{e.stopPropagation();$('#umenu')?.classList.add('hidden');openCustomize()});
 (function addMenu(){const um=$('#umenu'),lo=$('#logoutBtn');if(!um)return;const b=document.createElement('button');
   b.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>ปรับแต่งหน้า (ฟอนต์ / ข้อความ / สี)';
   b.onclick=openCustomize;um.insertBefore(b,um.querySelector('#menuShares')||lo)})();
@@ -1078,7 +1078,7 @@ body.selecting .fab{display:none!important}
 .cm-form textarea{flex:1;min-width:0;background:var(--glass);border:1px solid var(--line2);border-radius:18px;padding:10px 14px;outline:none;resize:none;font-size:14px;color:var(--ink);max-height:120px;font-family:var(--thai)}
 .cm-form textarea:focus{border-color:var(--amber)}
 .cm-form button{width:40px;height:40px;border-radius:50%;background:var(--ink);color:var(--on-ink);display:grid;place-items:center;flex:none}
-.live-dot{position:fixed;right:16px;top:calc(76px + env(safe-area-inset-top));z-index:34;font-family:var(--mono);font-size:10px;letter-spacing:.15em;color:var(--dim);display:flex;align-items:center;gap:6px;pointer-events:none;opacity:0;transition:opacity .6s}
+.live-dot{display:none!important;position:fixed;right:16px;top:calc(76px + env(safe-area-inset-top));z-index:34;font-family:var(--mono);font-size:10px;letter-spacing:.15em;color:var(--dim);display:flex;align-items:center;gap:6px;pointer-events:none;opacity:0;transition:opacity .6s}
 .live-dot.on{opacity:.8}
 .live-dot i{width:6px;height:6px;border-radius:50%;background:#7ccf8a;box-shadow:0 0 8px #7ccf8a}
 /* editor */

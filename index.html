@@ -380,7 +380,6 @@ input[type=date].inp{color-scheme:dark}
       <button class="sbtn" id="sBtn" aria-label="ค้นหา"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       <input id="q" type="search" placeholder="ค้นหา ชื่อ สถานที่ แท็ก…" aria-label="ค้นหา">
     </div>
-    <button class="ibtn" id="customBtn" aria-label="ปรับแต่งหน้า" title="ปรับแต่งตัวอักษรและสี"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg></button>
     <button class="ibtn" id="themeBtn" aria-label="สลับธีม สว่าง/มืด" title="สลับธีม"></button>
     <button class="ibtn hide-m" id="menuBtn" title="สำรองข้อมูล / Backup">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
@@ -392,6 +391,7 @@ input[type=date].inp{color-scheme:dark}
       <div class="umenu hidden" id="umenu">
         <div class="uname" id="uname"></div>
         <div class="uemail" id="uemail"></div>
+        <button id="customBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>ปรับแต่งตัวอักษรและสี</button>
         <button id="menuBackup"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>สำรอง / นำเข้าข้อมูล</button>
         <button class="danger" id="logoutBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l-5-5 5-5M5 12h12"/></svg>ออกจากระบบ</button>
       </div>
@@ -451,7 +451,7 @@ input[type=date].inp{color-scheme:dark}
 <div id="layer"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-config.js?v=16"></script>
+<script src="supabase-config.js?v=17"></script>
 <script>
 /* ============ STORAGE (IndexedDB) ============ */
 const DB_NAME='lumora', DB_VER=1;
@@ -1265,6 +1265,6 @@ $('#logoutBtn').onclick=async()=>{await sb.auth.signOut()};
   migrateLocal();
 })();
 </script>
-<script src="features.js?v=16"></script>
+<script src="features.js?v=17"></script>
 </body>
 </html>
