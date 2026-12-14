@@ -377,11 +377,11 @@ window.openMap=async function(list){
     groups.forEach(ms=>{
       const m0=ms[0], u=urlCache.get(m0.id)||{};
       const icon=L.divIcon({className:'',html:`<div class="pin" style="background-image:url('${u.thumb||''}')">${ms.length>1?`<b>${ms.length}</b>`:''}</div>`,iconSize:[54,54],iconAnchor:[27,27]});
-      const mk=L.marker([m0.lat,m0.lng],{icon,draggable:true}).addTo(layer);
+      const mk=L.marker([m0.lat,m0.lng],{icon,draggable:ms.every(isMine)}).addTo(layer);
       const places=[...new Set(ms.map(x=>x.place).filter(Boolean))];
       mk.bindPopup(`<div class="pp"><h4>${esc(places[0]||'Untitled place')}</h4><small>${ms.length} FRAME${ms.length>1?'S':''}</small>
         <div class="strip">${ms.map(x=>`<img src="${(urlCache.get(x.id)||{}).thumb||''}" data-mopen="${x.id}" alt="${esc(x.title)}">`).join('')}</div>
-        <div class="hint">ลากหมุดเพื่อแก้ตำแหน่ง</div></div>`,{maxWidth:320});
+        ${ms.every(isMine)?'<div class="hint">ลากหมุดเพื่อแก้ตำแหน่ง</div>':''}</div>`,{maxWidth:320});
       mk.on('dragend',async()=>{
         const p=mk.getLatLng();
         if(!confirm(`ย้ายตำแหน่ง "${places[0]||'สถานที่นี้'}" (${ms.length} รายการ) มาที่จุดนี้?`)){draw();return}
@@ -814,3 +814,198 @@ $('#customBtn')?.addEventListener('click',e=>{e.stopPropagation();openCustomize(
   b.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>ปรับแต่งหน้า (ฟอนต์ / ข้อความ / สี)';
   b.onclick=openCustomize;um.insertBefore(b,um.querySelector('#menuShares')||lo)})();
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('.cz')&&!$('#ov')&&!$('#lb'))$('.cz').remove()});
+
+/* ================= SHARED ALBUMS (with friends) ================= */
+window.sharedAlbums=[]; window.memberNames={};
+(function saCSS(){const st=document.createElement('style');st.textContent=`
+.sa-list{display:flex;flex-direction:column;gap:10px}
+.sa-item{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid var(--line);border-radius:18px;cursor:pointer;transition:.2s;text-align:left;width:100%}
+.sa-item:hover{border-color:var(--amber);background:var(--glass)}
+.sa-item .cov{width:56px;height:56px;border-radius:14px;background:var(--card) center/cover;flex:none;display:grid;place-items:center;font-size:22px}
+.sa-item b{display:block;font-family:var(--display);font-weight:400;font-size:22px;line-height:1.1}
+.sa-item small{font-size:12px;color:var(--dim)}
+.sa-item .av{margin-left:auto;display:flex}
+.av span{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--amber),var(--rose));color:#1a1208;font-family:var(--display);font-size:14px;border:2px solid var(--bg2);margin-left:-8px}
+.av span:first-child{margin-left:0}
+.sa-new{display:flex;gap:8px;margin-top:14px}
+.sa-new input{flex:1;min-width:0;background:var(--glass);border:1px solid var(--line2);border-radius:999px;padding:11px 16px;outline:none;font-size:14px;color:var(--ink)}
+.sa-new input:focus{border-color:var(--amber)}
+.sa-sec{font-family:var(--thai);font-size:12px;letter-spacing:.02em;font-weight:500;text-transform:uppercase;color:var(--dim);margin:22px 0 10px;display:flex;justify-content:space-between}
+.sa-sec:first-child{margin-top:4px}
+.sa-inv{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid rgba(233,184,114,.4);background:rgba(233,184,114,.07);border-radius:16px;margin-bottom:8px}
+.sa-inv div{flex:1;font-size:14px}
+.sa-inv small{display:block;color:var(--dim);font-size:12px}
+.sa-mem{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.sa-mem:last-child{border-bottom:0}
+.sa-mem .av span{width:34px;height:34px;font-size:16px;margin:0}
+.sa-mem div{flex:1;font-size:14.5px}
+.sa-mem small{display:block;font-size:11.5px;color:var(--dim)}
+.sa-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.invite-pill{position:fixed;left:50%;transform:translateX(-50%);top:calc(76px + env(safe-area-inset-top));z-index:35;display:flex;align-items:center;gap:10px;padding:10px 18px;border-radius:999px;background:var(--ink);color:var(--on-ink);font-size:13.5px;box-shadow:0 14px 34px var(--shadow);cursor:pointer;animation:toast .6s var(--ease)}
+.invite-pill b{background:var(--amber);color:#1a1208;border-radius:999px;padding:1px 8px;font-size:12px}
+`;document.head.append(st)})();
+
+const initial=n=>esc((n||'?').trim().charAt(0).toUpperCase());
+async function loadSharedAlbums(){
+  const {data,error}=await sb.from('albums').select('id,name,owner_id,invite_token,created_at,album_members(user_id,display_name,role)').order('created_at',{ascending:false});
+  if(error){console.error(error);return}
+  window.sharedAlbums=data||[]; const names={};
+  data.forEach(a=>(a.album_members||[]).forEach(m=>{if(m.display_name)names[m.user_id]=m.display_name}));
+  window.memberNames=names;
+}
+async function refreshAll(){
+  await loadSharedAlbums();
+  try{memories=await cloudLoad();await signMany(memories.slice(0,60))}catch(e){console.error(e)}
+  render();
+}
+const joinURL=t=>`${appBase}index.html#join=${t}`;
+
+async function processJoin(){
+  let t=null; try{t=localStorage.getItem('lumora-join')}catch(e){}
+  if(!t) return false;
+  try{localStorage.removeItem('lumora-join')}catch(e){}
+  const {data,error}=await sb.rpc('join_album',{p_token:t});
+  if(error||!data){toast('ลิงก์เชิญไม่ถูกต้อง หรือถูกเปลี่ยนแล้ว');return false}
+  toast(`เข้าร่วมอัลบั้ม "${data.name}" แล้ว 🎉`);
+  await refreshAll(); album='shared:'+data.id; renderFilters(); renderGrid();
+  return true;
+}
+async function checkInvites(){
+  const {data,error}=await sb.rpc('my_invites'); document.querySelector('.invite-pill')?.remove();
+  if(error||!data||!data.length) return [];
+  const p=document.createElement('div'); p.className='invite-pill';
+  p.innerHTML=`👥 คุณได้รับคำชวนเข้าอัลบั้มร่วม <b>${data.length}</b>`;
+  p.onclick=()=>{p.remove();openAlbums()}; document.body.append(p);
+  return data;
+}
+
+window.openAlbums=async function(){
+  $('#umenu')?.classList.add('hidden');
+  await loadSharedAlbums();
+  const {data:inv}=await sb.rpc('my_invites');
+  const list=window.sharedAlbums;
+  const count=id=>memories.filter(m=>m.sharedAlbum===id).length;
+  const cover=id=>{const m=memories.find(x=>x.sharedAlbum===id);return m?(urlCache.get(m.id)||{}).thumb:''};
+  await signMany(list.map(a=>memories.find(x=>x.sharedAlbum===a.id)).filter(Boolean));
+  modal(`<div class="mhead"><div><h3>Shared <em>albums.</em></h3><small>อัลบั้มร่วมกับเพื่อน · ทุกคนเพิ่มรูปได้ แก้/ลบได้เฉพาะรูปตัวเอง</small></div><button class="ibtn" data-close aria-label="ปิด">✕</button></div>
+    <div class="mbody">
+      ${(inv||[]).length?`<div class="sa-sec">คำเชิญ <span>${inv.length}</span></div>${inv.map(i=>`<div class="sa-inv"><div>👥 <b>${esc(i.name)}</b><small>${esc(i.invited_by_name)} ชวนคุณเข้าอัลบั้มนี้</small></div>
+        <button class="pill line sm" data-dec="${i.album_id}"><span>ไม่รับ</span></button><button class="pill solid sm" data-acc="${i.album_id}"><span>เข้าร่วม</span></button></div>`).join('')}`:''}
+      <div class="sa-sec">อัลบั้มร่วมของฉัน <span>${list.length}</span></div>
+      ${list.length?`<div class="sa-list">${list.map(a=>{const mem=a.album_members||[];const c=cover(a.id);return `<button class="sa-item" data-open-album="${a.id}">
+        <span class="cov" style="${c?`background-image:url('${c}')`:''}">${c?'':'👥'}</span>
+        <span><b>${esc(a.name)}</b><small>${count(a.id)} รูป · ${mem.length} คน${a.owner_id===currentUser.id?' · คุณเป็นเจ้าของ':''}</small></span>
+        <span class="av">${mem.slice(0,4).map(m=>`<span title="${esc(m.display_name||'')}">${initial(m.display_name)}</span>`).join('')}</span></button>`}).join('')}</div>`
+        :`<p class="th-sub" style="font-size:13.5px">ยังไม่มีอัลบั้มร่วม สร้างอัลบั้มแล้วส่งลิงก์ชวนเพื่อนได้เลย</p>`}
+      <div class="sa-sec">สร้างอัลบั้มใหม่</div>
+      <div class="sa-new"><input id="saName" maxlength="80" placeholder="เช่น ทริปเชียงใหม่กับแก๊ง"><button class="pill solid sm" id="saCreate"><span>+ สร้าง</span></button></div>
+    </div>`);
+  const ov=$('#ov');
+  $('#saCreate').onclick=async()=>{
+    const n=$('#saName').value.trim(); if(!n) return $('#saName').focus();
+    const {data,error}=await sb.rpc('create_shared_album',{p_name:n});
+    if(error) return toast('สร้างไม่สำเร็จ: '+error.message);
+    await loadSharedAlbums(); renderFilters(); openAlbum(data.id,true);
+  };
+  $('#saName').onkeydown=e=>{if(e.key==='Enter')$('#saCreate').click()};
+  ov.addEventListener('click',async e=>{
+    const o=e.target.closest('[data-open-album]'); if(o) return openAlbum(o.dataset.openAlbum);
+    const ac=e.target.closest('[data-acc]'), dc=e.target.closest('[data-dec]');
+    if(ac||dc){const id=(ac||dc).dataset.acc||(ac||dc).dataset.dec;
+      const {error}=await sb.rpc('respond_invite',{p_album:id,p_accept:!!ac});
+      if(error) return toast('ไม่สำเร็จ ลองใหม่อีกครั้ง');
+      toast(ac?'เข้าร่วมอัลบั้มแล้ว 🎉':'ปฏิเสธคำเชิญแล้ว');
+      document.querySelector('.invite-pill')?.remove();
+      if(ac) await refreshAll(); openAlbums();}
+  });
+};
+
+window.openAlbum=async function(id,justCreated){
+  await loadSharedAlbums();
+  const a=window.sharedAlbums.find(x=>x.id===id); if(!a) return openAlbums();
+  const owner=a.owner_id===currentUser.id, mem=a.album_members||[], url=joinURL(a.invite_token);
+  let invites=[]; if(owner){const r=await sb.from('album_invites').select('email,created_at').eq('album_id',id);invites=r.data||[]}
+  const n=memories.filter(m=>m.sharedAlbum===id).length;
+  modal(`<div class="mhead"><div><h3>${esc(a.name)}<em>.</em></h3><small>อัลบั้มร่วม · ${n} รูป · ${mem.length} คน${justCreated?' · สร้างแล้ว! ชวนเพื่อนได้เลย':''}</small></div><button class="ibtn" data-close aria-label="ปิด">✕</button></div>
+    <div class="mbody">
+      <div class="sa-row" style="margin-top:0">
+        <button class="pill solid sm" id="saView"><span>ดูรูปในอัลบั้ม</span></button>
+        <button class="pill line sm" id="saAdd"><span>+ เพิ่มรูป</span></button>
+        <button class="pill line sm" id="saPlay"><span>▶ Film</span></button>
+      </div>
+      <div class="sa-sec">ชวนด้วยลิงก์</div>
+      <div class="sharebox" style="margin:0"><input id="saUrl" value="${esc(url)}" readonly><button class="pill solid sm" id="saCopy"><span>Copy</span></button></div>
+      <div class="sa-row">${navigator.share?`<button class="pill line sm" id="saShare"><span>ส่งทาง LINE / แอปอื่น…</span></button>`:''}${owner?`<button class="pill line sm" id="saReset"><span>เปลี่ยนลิงก์ใหม่</span></button>`:''}</div>
+      <p class="th-sub" style="font-size:12.5px;margin-top:8px">เพื่อนกดลิงก์ › ล็อกอิน/สมัคร › เข้าอัลบั้มอัตโนมัติ</p>
+      ${owner?`<div class="sa-sec">ชวนด้วยอีเมล</div>
+      <div class="sa-new" style="margin-top:0"><input id="saEmail" type="email" placeholder="อีเมลที่เพื่อนใช้สมัคร LUMORA"><button class="pill solid sm" id="saInvite"><span>ชวน</span></button></div>
+      <p class="th-sub" style="font-size:12.5px;margin-top:8px">เพื่อนจะเห็นคำเชิญตอนล็อกอินด้วยอีเมลนี้</p>
+      ${invites.length?`<div style="margin-top:8px">${invites.map(i=>`<div class="sa-mem"><span class="av"><span>✉</span></span><div>${esc(i.email)}<small>รอตอบรับ</small></div><button class="pill line sm" data-uninv="${esc(i.email)}"><span>ยกเลิก</span></button></div>`).join('')}</div>`:''}`:''}
+      <div class="sa-sec">สมาชิก <span>${mem.length}</span></div>
+      <div>${mem.map(m=>`<div class="sa-mem"><span class="av"><span>${initial(m.display_name)}</span></span><div>${esc(m.display_name||'สมาชิก')}${m.user_id===currentUser.id?' (คุณ)':''}<small>${m.role==='owner'?'เจ้าของอัลบั้ม':'สมาชิก'}</small></div>
+        ${owner&&m.role!=='owner'?`<button class="pill line sm" data-kick="${m.user_id}" style="color:var(--rose)"><span>เอาออก</span></button>`:''}</div>`).join('')}</div>
+    </div>
+    <div class="mfoot">
+      <button class="pill line" id="saBack" style="margin-right:auto"><span>← อัลบั้มทั้งหมด</span></button>
+      ${owner?`<button class="pill line" id="saDel" style="color:var(--rose)"><span>ลบอัลบั้ม</span></button>`:`<button class="pill line" id="saLeave" style="color:var(--rose)"><span>ออกจากอัลบั้ม</span></button>`}
+    </div>`);
+  const go=()=>{closeModal();album='shared:'+id;view='all';document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('on',x.dataset.view==='all'));moveGlider();render();document.getElementById('archive').scrollIntoView({behavior:'smooth'})};
+  $('#saView').onclick=go;
+  $('#saAdd').onclick=()=>{closeModal();album='shared:'+id;renderFilters();pickFiles()};
+  $('#saPlay').onclick=()=>{closeModal();openSlideshow(memories.filter(m=>m.sharedAlbum===id),a.name)};
+  $('#saBack').onclick=()=>openAlbums();
+  $('#saCopy').onclick=async()=>{try{await navigator.clipboard.writeText(url)}catch(e){$('#saUrl').select();document.execCommand('copy')}toast('คัดลอกลิงก์เชิญแล้ว')};
+  if($('#saShare')) $('#saShare').onclick=()=>navigator.share({title:`มาร่วมอัลบั้ม "${a.name}" ใน LUMORA`,text:`มาเก็บความทรงจำด้วยกันในอัลบั้ม "${a.name}"`,url}).catch(()=>{});
+  if($('#saReset')) $('#saReset').onclick=async()=>{
+    if(!confirm('เปลี่ยนลิงก์ใหม่? ลิงก์เดิมจะใช้ไม่ได้อีก (สมาชิกเดิมยังอยู่)')) return;
+    const {error}=await sb.rpc('reset_album_link',{p_album:id}); if(error) return toast('ไม่สำเร็จ'); toast('เปลี่ยนลิงก์แล้ว'); openAlbum(id)};
+  if($('#saInvite')) $('#saInvite').onclick=async()=>{
+    const em=$('#saEmail').value.trim().toLowerCase(); if(!/^\S+@\S+\.\S+$/.test(em)) return toast('กรอกอีเมลให้ถูกต้อง');
+    const {error}=await sb.from('album_invites').insert({album_id:id,email:em});
+    if(error&&!/duplicate/i.test(error.message)) return toast('ชวนไม่สำเร็จ: '+error.message);
+    toast('ส่งคำเชิญแล้ว'); openAlbum(id);
+  };
+  if($('#saEmail')) $('#saEmail').onkeydown=e=>{if(e.key==='Enter')$('#saInvite').click()};
+  $('#ov').addEventListener('click',async e=>{
+    const k=e.target.closest('[data-kick]'), u=e.target.closest('[data-uninv]');
+    if(k){if(!confirm('เอาสมาชิกคนนี้ออกจากอัลบั้ม? (รูปที่เขาอัปไว้จะยังอยู่ในอัลบั้ม ถ้าจะลบให้ลบทีละรูป)'))return;
+      const {error}=await sb.from('album_members').delete().eq('album_id',id).eq('user_id',k.dataset.kick);
+      if(error) return toast('ไม่สำเร็จ'); toast('เอาออกแล้ว'); openAlbum(id)}
+    if(u){await sb.from('album_invites').delete().eq('album_id',id).eq('email',u.dataset.uninv);openAlbum(id)}
+  });
+  if($('#saLeave')) $('#saLeave').onclick=async()=>{
+    if(!confirm(`ออกจากอัลบั้ม "${a.name}"? รูปที่คุณอัปไว้ในอัลบั้มนี้จะยังอยู่ให้เพื่อนเห็น (ลบเองได้ก่อนออก)`)) return;
+    const {error}=await sb.from('album_members').delete().eq('album_id',id).eq('user_id',currentUser.id);
+    if(error) return toast('ไม่สำเร็จ'); closeModal(); if(album==='shared:'+id) album=''; toast('ออกจากอัลบั้มแล้ว'); refreshAll()};
+  if($('#saDel')) $('#saDel').onclick=async()=>{
+    if(!confirm(`ลบอัลบั้มร่วม "${a.name}"? สมาชิกจะเข้าอัลบั้มไม่ได้อีก รูปทุกรูปไม่ถูกลบ แต่จะกลับเป็นรูปส่วนตัวของคนที่อัป`)) return;
+    const {error}=await sb.from('albums').delete().eq('id',id);
+    if(error) return toast('ลบไม่สำเร็จ'); closeModal(); if(album==='shared:'+id) album=''; toast('ลบอัลบั้มแล้ว'); refreshAll()};
+};
+
+(function wireShared(){
+  const v=document.querySelector('.archive .views');
+  if(v){const b=document.createElement('button');b.className='pill line';b.innerHTML='<span>👥 Shared albums</span>';b.onclick=()=>openAlbums();v.insertBefore(b,v.children[1])}
+  const um=$('#umenu'), first=um?.querySelector('#menuShares');
+  if(um){const b=document.createElement('button');b.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/></svg>อัลบั้มร่วมกับเพื่อน';b.onclick=openAlbums;um.insertBefore(b,first||$('#logoutBtn'))}
+  // after login: load albums, process invite link, check email invites
+  (function wait(n){
+    if(typeof currentUser!=='undefined'&&currentUser&&typeof memories!=='undefined'&&document.querySelector('#main .group,#main .empty')){
+      loadSharedAlbums().then(async()=>{renderFilters();renderGrid();const j=await processJoin();checkInvites()});return}
+    if(n<150) setTimeout(()=>wait(n+1),200);
+  })(0);
+})();
+
+/* ================= THAI TEXT FIX: wide letter-spacing breaks Thai glyphs ================= */
+(function thaiSpacing(){
+  const st=document.createElement('style');
+  st.textContent='.th-fix{letter-spacing:.01em!important;text-transform:none!important;font-family:var(--thai)!important}.pill.th-fix{font-size:13px!important}';
+  document.head.append(st);
+  const TH=/[฀-๿]/, SEL='.pill,.sa-sec,.eyebrow,.lbl,.form label,.ntag,.chapter,.seg button,.ss .hud,.yrv .eyebrow';
+  const scan=root=>{(root.querySelectorAll?root:document).querySelectorAll(SEL).forEach(el=>{
+    const own=[...el.childNodes].filter(n=>n.nodeType===3||n.tagName==='SPAN'||n.tagName==='B').map(n=>n.textContent).join('');
+    el.classList.toggle('th-fix',TH.test(own)&&!(el.matches('.form label')))})};
+  scan(document);
+  new MutationObserver(ms=>{for(const m of ms) m.addedNodes.forEach(n=>{if(n.nodeType===1){scan(n);if(n.matches?.(SEL))scan(n.parentNode)}})})
+    .observe(document.body,{childList:true,subtree:true});
+})();

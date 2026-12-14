@@ -1,10 +1,10 @@
 // LUMORA service worker — app shell cache
 // HTML/JS from this site: network first (always newest version), cache as offline fallback.
 // Fonts & libraries from CDN: cache first. Supabase (data/photos): never cached here.
-const VERSION = 'lumora-v9';
+const VERSION = 'lumora-v10';
 const SHELL = [
   './', './index.html', './login.html', './share.html',
-  './supabase-config.js?v=9', './features.js?v=9', './manifest.webmanifest',
+  './supabase-config.js?v=10', './features.js?v=10', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png'
 ];
 

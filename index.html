@@ -216,6 +216,8 @@ header.scrolled .bar{background:var(--bar-bg);backdrop-filter:blur(20px) saturat
 .dcard .vbadge{left:auto;right:18px;top:18px}
 .lb video{max-width:100%;max-height:calc(100vh - 80px);border-radius:8px;box-shadow:0 40px 80px rgba(0,0,0,.8);position:relative;background:#000;animation:lbIn .7s var(--ease)}
 @media (max-width:980px){.lb video{max-height:52vh}}
+.who{position:absolute;top:12px;right:12px;z-index:3;display:flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:999px;background:rgba(0,0,0,.5);backdrop-filter:blur(8px);color:#fff;font-size:11.5px;max-width:70%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who i{font-style:normal;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--amber),var(--rose));color:#1a1208;font-family:var(--display);font-size:12px;flex:none}
 .fav{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.4);backdrop-filter:blur(8px);opacity:0;transform:scale(.8);transition:.35s var(--ease);z-index:3}
 .card:hover .fav,.fav.on{opacity:1;transform:none}
 .fav.on svg{fill:var(--rose);stroke:var(--rose)}
@@ -382,6 +384,7 @@ input[type=date].inp{color-scheme:dark}
       <span class="glider" id="glider"></span>
       <button class="on" data-view="all">All</button>
       <button data-view="fav">♥︎ Loved</button>
+      <button data-view="shared">Shared</button>
     </div>
     <select class="sel" id="albumSel" aria-label="อัลบั้ม"></select>
     <select class="sel" id="yearSel" aria-label="ปี"></select>
@@ -404,7 +407,7 @@ input[type=date].inp{color-scheme:dark}
 <div id="layer"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-config.js?v=9"></script>
+<script src="supabase-config.js?v=10"></script>
 <script>
 /* ============ STORAGE (IndexedDB) ============ */
 const DB_NAME='lumora', DB_VER=1;
@@ -459,8 +462,9 @@ async function urls(id){
 }
 const fromRow=r=>({id:r.id,title:r.title||'',date:r.taken_on||'',place:r.place||'',album:r.album||'',story:r.story||'',tags:r.tags||[],
   fav:!!r.favorite,w:r.width,h:r.height,image_path:r.image_path,thumb_path:r.thumb_path,created:Date.parse(r.created_at)||0,
-  type:r.media_type||'image',video_path:r.video_path||null,duration:r.duration||0,lat:r.lat??null,lng:r.lng??null});
-const toRow=m=>({title:m.title||null,taken_on:m.date||null,place:m.place||null,album:m.album||null,story:m.story||null,tags:m.tags||[],favorite:!!m.fav,lat:m.lat??null,lng:m.lng??null});
+  type:r.media_type||'image',video_path:r.video_path||null,duration:r.duration||0,lat:r.lat??null,lng:r.lng??null,
+  sharedAlbum:r.shared_album_id||null,owner:r.user_id});
+const toRow=m=>({title:m.title||null,taken_on:m.date||null,place:m.place||null,album:m.album||null,story:m.story||null,tags:m.tags||[],favorite:!!m.fav,lat:m.lat??null,lng:m.lng??null,shared_album_id:m.sharedAlbum||null});
 async function cloudLoad(){
   const {data,error}=await sb.from('memories').select('*').order('taken_on',{ascending:false,nullsFirst:false});
   if(error) throw error; return data.map(fromRow);
@@ -582,12 +586,19 @@ async function exifDate(file){
   return null;
 }
 
+/* ============ OWNERSHIP (shared albums) ============ */
+const isMine=m=>!m.owner||!currentUser||m.owner===currentUser.id;
+const whoName=m=>(window.memberNames&&window.memberNames[m.owner])||'เพื่อน';
+const albumName=id=>(window.sharedAlbums||[]).find(a=>a.id===id)?.name||'';
+const iOwnAlbum=id=>(window.sharedAlbums||[]).some(a=>a.id===id&&a.owner_id===currentUser?.id);
+
 /* ============ FILTER ============ */
 function filtered(){
   const q=query.trim().toLowerCase();
   const list=memories.filter(m=>
-    (view!=='fav'||m.fav) && (!album||m.album===album) && (!year||m.date?.startsWith(year)) &&
-    (!q||[m.title,m.story,m.place,m.album,(m.tags||[]).join(' ')].join(' ').toLowerCase().includes(q)));
+    (view!=='fav'||m.fav) && (view!=='shared'||m.sharedAlbum) &&
+    (!album||(album.startsWith('shared:')?m.sharedAlbum===album.slice(7):m.album===album)) && (!year||m.date?.startsWith(year)) &&
+    (!q||[m.title,m.story,m.place,m.album,albumName(m.sharedAlbum),isMine(m)?'':whoName(m),(m.tags||[]).join(' ')].join(' ').toLowerCase().includes(q)));
   list.sort((a,b)=>(sort==='desc'?-1:1)*((a.date||'').localeCompare(b.date||'')||a.created-b.created));
   return list;
 }
@@ -743,7 +754,10 @@ function renderStats(){
 function renderFilters(){
   const albums=[...new Set(memories.map(m=>m.album).filter(Boolean))].sort();
   const years=[...new Set(memories.map(m=>m.date?.slice(0,4)).filter(Boolean))].sort().reverse();
-  $('#albumSel').innerHTML=`<option value="">ทุกอัลบั้ม</option>`+albums.map(a=>`<option ${a===album?'selected':''}>${esc(a)}</option>`).join('');
+  const sh=window.sharedAlbums||[];
+  $('#albumSel').innerHTML=`<option value="">ทุกอัลบั้ม</option>`+
+    (albums.length?`<optgroup label="อัลบั้มของฉัน">${albums.map(a=>`<option value="${esc(a)}" ${a===album?'selected':''}>${esc(a)}</option>`).join('')}</optgroup>`:'')+
+    (sh.length?`<optgroup label="อัลบั้มร่วม">${sh.map(a=>`<option value="shared:${a.id}" ${'shared:'+a.id===album?'selected':''}>👥 ${esc(a.name)}</option>`).join('')}</optgroup>`:'');
   $('#yearSel').innerHTML=`<option value="">ทุกปี</option>`+years.map(y=>`<option value="${y}" ${y===year?'selected':''}>${y} · ${+y+543}</option>`).join('');
 }
 async function renderOTD(){
@@ -783,7 +797,7 @@ function renderGrid(){
       const col=cols.reduce((a,b)=>b.h<a.h?b:a); col.h+=(m.h&&m.w?m.h/m.w:.75)+.08;
       col.html+=`<article class="card" tabindex="0" data-open="${m.id}">
         <img data-thumb="${m.id}" alt="${esc(m.title)}" width="${m.w||400}" height="${m.h||300}" loading="lazy"><div class="shine"></div>${m.type==='video'?`<span class="vbadge">${ICON.play}${fmtDur(m.duration)}</span>`:''}
-        <button class="fav ${m.fav?'on':''}" data-fav="${m.id}" aria-label="รายการโปรด">${ICON.heart}</button>
+        ${isMine(m)?`<button class="fav ${m.fav?'on':''}" data-fav="${m.id}" aria-label="รายการโปรด">${ICON.heart}</button>`:`<span class="who" title="อัปโดย ${esc(whoName(m))}"><i>${esc(whoName(m).trim().charAt(0).toUpperCase())}</i>${esc(whoName(m))}</span>`}
         <div class="meta"><h4>${esc(m.title)||'Untitled'}</h4><p>${[fmtShort(m.date),m.place].filter(Boolean).map(esc).join(' · ')}</p></div>
       </article>`;
     }
@@ -814,6 +828,7 @@ function pickFiles(){$('#file').click()}
 $('#file').onchange=e=>{if(e.target.files.length)openAdd([...e.target.files]);e.target.value=''};
 
 async function openAdd(files){
+  window.__defaultShared=album.startsWith('shared:')?album.slice(7):null;
   const tooBig=files.filter(f=>isVideo(f)&&f.size>MAX_VIDEO);
   files=files.filter(f=>(f.type.startsWith('image/')||isVideo(f))&&!(isVideo(f)&&f.size>MAX_VIDEO));
   if(tooBig.length) toast(`ข้ามวิดีโอ ${tooBig.length} ไฟล์ที่ใหญ่เกิน 50MB`);
@@ -848,7 +863,7 @@ async function openAdd(files){
           if(files.length>1&&f.autoDate) date=(await exifDate(file))||date;
         }
         btn.innerHTML=`<span>Uploading ${i+1}/${files.length}${video?' · video':''}…</span>`;
-        const meta={title:f.title,date,place:f.place,album:f.album,story:f.story,tags:f.tags};
+        const meta={title:f.title,date,place:f.place,album:f.album,story:f.story,tags:f.tags,sharedAlbum:f.sharedAlbum||null};
         if(f.pin){meta.lat=f.pin.lat;meta.lng=f.pin.lng}
         else if(window.geoFor){const g=await geoFor(meta.place);if(g){meta.lat=g.lat;meta.lng=g.lng}}
         const m=await cloudAdd(meta,full.blob,thumb.blob,thumb.w,thumb.h,video);
@@ -869,6 +884,8 @@ function formHTML(m={},multi=false){
       ${multi?`<label class="chk"><input type="checkbox" id="f_auto" checked> ใช้วันที่จากข้อมูลในรูป (EXIF) ถ้ามี</label>`:''}</div>
     <div><label>Place <small>สถานที่</small></label><input class="inp" id="f_place" value="${esc(m.place)}" placeholder="เช่น ดอยอินทนนท์"></div>
     <div class="full pinbox"><div class="pinrow"><button type="button" class="pill line sm" id="pinBtn" style="letter-spacing:.02em;font-family:var(--thai);text-transform:none;font-size:13px"><span>📍 ${m.lat!=null?'แก้หมุดบนแผนที่':'ปักหมุดบนแผนที่'}</span></button><span class="pininfo" id="pinInfo">${m.lat!=null?`ปักหมุดแล้ว · ${(+m.lat).toFixed(4)}, ${(+m.lng).toFixed(4)}`:'ไม่บังคับ · ถ้าไม่ปัก ระบบจะหาจากชื่อสถานที่'}</span></div><div class="pinmap hidden" id="pinMap"></div></div>
+    ${(window.sharedAlbums||[]).length?`<div class="full"><label>Shared album <small>แชร์เข้าอัลบั้มร่วม (เพื่อนในอัลบั้มจะเห็น)</small></label>
+      <select class="inp" id="f_shared"><option value="">— ไม่แชร์ (เห็นคนเดียว) —</option>${window.sharedAlbums.map(a=>`<option value="${a.id}" ${(m.sharedAlbum||window.__defaultShared)===a.id?'selected':''}>👥 ${esc(a.name)}</option>`).join('')}</select></div>`:''}
     <div><label>Album <small>อัลบั้ม</small></label><input class="inp" id="f_album" list="albumList" value="${esc(m.album)}" placeholder="เช่น ทริปเชียงใหม่">
       <datalist id="albumList">${albums.map(a=>`<option value="${esc(a)}">`).join('')}</datalist></div>
     <div><label>Tags <small>คั่นด้วย ,</small></label><input class="inp" id="f_tags" value="${esc((m.tags||[]).join(', '))}" placeholder="ครอบครัว, เพื่อน, ทะเล"></div>
@@ -879,7 +896,7 @@ function readForm(){
   return {title:$('#f_title').value.trim(),date:$('#f_date').value,place:$('#f_place').value.trim(),
     album:$('#f_album').value.trim(),story:$('#f_story').value.trim(),
     tags:$('#f_tags').value.split(/[,，]/).map(s=>s.trim()).filter(Boolean),autoDate:$('#f_auto')?.checked,
-    pin:window.__pin||null};
+    pin:window.__pin||null,sharedAlbum:$('#f_shared')?$('#f_shared').value||null:undefined};
 }
 function openEdit(id){
   const m=memories.find(x=>x.id===id);
@@ -887,7 +904,7 @@ function openEdit(id){
     <div class="mbody">${formHTML(m)}</div>
     <div class="mfoot"><button class="pill line" id="delBtn" style="margin-right:auto;color:var(--rose)"><span>Delete</span></button><button class="pill line" data-close><span>Cancel</span></button><button class="pill solid" id="saveEdit"><span>Save →</span></button></div>`);
   window.attachPinPicker&&attachPinPicker(m);
-  $('#saveEdit').onclick=async()=>{const f=readForm();delete f.autoDate;const old={...m};const pin=f.pin;delete f.pin;
+  $('#saveEdit').onclick=async()=>{const f=readForm();delete f.autoDate;const old={...m};const pin=f.pin;delete f.pin;if(f.sharedAlbum===undefined)delete f.sharedAlbum;
     if(pin){f.lat=pin.lat;f.lng=pin.lng}
     else if(f.place!==m.place){f.lat=null;f.lng=null;if(f.place&&window.geoFor){const g=await geoFor(f.place);if(g){f.lat=g.lat;f.lng=g.lng}}}
     Object.assign(m,f);
@@ -902,7 +919,7 @@ async function removeMem(id){
   closeModal(); closeLB(); render(); toast('ลบแล้ว');
 }
 async function toggleFav(id,btn){
-  const m=memories.find(x=>x.id===id); m.fav=!m.fav;
+  const m=memories.find(x=>x.id===id); if(!isMine(m)) return toast('กดหัวใจได้เฉพาะรูปของตัวเอง'); m.fav=!m.fav;
   try{await cloudUpdate(m)}catch(e){m.fav=!m.fav;toast('บันทึกไม่สำเร็จ');return}
   if(btn){btn.classList.toggle('on',m.fav);btn.classList.add('pop');setTimeout(()=>btn.classList.remove('pop'),500)}
   if(view==='fav') render(); else {renderStats(); if(deck[deckPos]?.id===id) renderNow(m)}
@@ -937,11 +954,13 @@ async function openLB(id,list){
       ${m.date?`<div class="row">${ICON.cal}${fmtDate(m.date)}</div>`:''}
       ${m.place?`<div class="row">${ICON.pin}${esc(m.place)}</div>`:''}
       ${m.album?`<div class="row">${ICON.alb}${esc(m.album)}</div>`:''}
+      ${m.sharedAlbum?`<div class="row">👥&nbsp;${esc(albumName(m.sharedAlbum))}${isMine(m)?'':` · อัปโดย ${esc(whoName(m))}`}</div>`:''}
       ${m.story?`<div class="story">${esc(m.story)}</div>`:''}
       ${(m.tags||[]).length?`<div class="tags">${m.tags.map(t=>`<span class="tag">#${esc(t)}</span>`).join('')}</div>`:''}
       <div class="actions">
-        <button class="pill line" data-lb="fav"><span>${m.fav?'♥︎ Loved':'♡︎ Love'}</span></button>
-        <button class="pill line" data-lb="edit"><span>Edit</span></button>
+        ${isMine(m)?`<button class="pill line" data-lb="fav"><span>${m.fav?'♥︎ Loved':'♡︎ Love'}</span></button>
+        <button class="pill line" data-lb="edit"><span>Edit</span></button>`:''}
+        ${!isMine(m)&&iOwnAlbum(m.sharedAlbum)?`<button class="pill line" data-lb="rm" style="color:var(--rose)"><span>ลบออกจากอัลบั้ม</span></button>`:''}
         <button class="pill line" data-lb="dl"><span>Download</span></button>
       </div>
     </aside>`;
@@ -951,6 +970,7 @@ async function openLB(id,list){
     if(a==='prev') lbStep(-1);
     if(a==='next') lbStep(1);
     if(a==='fav'){await toggleFav(m.id);openLB(m.id,lbList)}
+    if(a==='rm'){removeMem(m.id)}
     if(a==='edit'){closeLB();openEdit(m.id)}
     if(a==='dl'){try{const uu=await urls(m.id),isV=m.type==='video'&&uu.video;const bl=await (await fetch(isV?uu.video:uu.full)).blob();const x=document.createElement('a');x.href=URL.createObjectURL(bl);x.download=(m.title||'lumora')+(isV?'.'+(m.video_path.split('.').pop()):'.jpg');x.click()}catch(err){toast('ดาวน์โหลดไม่สำเร็จ')}}
   };
@@ -1080,6 +1100,8 @@ addEventListener('paste',e=>{const f=[...e.clipboardData.files];if(f.length&&!$(
 /* ============ AUTH ============ */
 let currentUser=null;
 async function requireAuth(){
+  const jt=new URLSearchParams(location.hash.slice(1)).get('join');
+  if(jt){try{localStorage.setItem('lumora-join',jt)}catch(e){}history.replaceState(null,'',location.pathname)}
   const {data:{session}}=await sb.auth.getSession();
   if(!session){location.replace(appBase+'login.html');return false}
   currentUser=session.user;
@@ -1110,6 +1132,6 @@ $('#logoutBtn').onclick=async()=>{await sb.auth.signOut()};
   migrateLocal();
 })();
 </script>
-<script src="features.js?v=9"></script>
+<script src="features.js?v=10"></script>
 </body>
 </html>

@@ -478,6 +478,7 @@ $('#resetForm').onsubmit=async e=>{
   show('#msg3',['Password updated. Rolling to your archive…','เปลี่ยนรหัสผ่านเรียบร้อย'],'ok');setTimeout(goApp,1200);
 };
 
+try{if(localStorage.getItem('lumora-join'))show('#msg',['You\'ve been invited to a shared album. Sign in or create an account to join.','เพื่อนชวนคุณเข้าอัลบั้มร่วม ล็อกอินหรือสมัครเพื่อเข้าร่วม'],'ok')}catch(e){}
 if(new URLSearchParams(location.hash.slice(1)).get('error_description'))
   show('#msg',['This link has expired or was already used. Please request a new one.','ลิงก์หมดอายุหรือถูกใช้แล้ว กรุณาขอลิงก์ใหม่']);
 
