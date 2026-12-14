@@ -200,6 +200,41 @@ body.selecting .card .tagwho{opacity:0}
   .vidfx .ctl h2{font-size:36px}
 }
 .calfx .fx-close,.vidfx .fx-close{position:fixed;top:calc(14px + env(safe-area-inset-top));right:14px}
+
+
+/* ---- archive shortcuts strip + compact toolbar ---- */
+.archive .views.scs{flex-basis:100%;display:flex;flex-wrap:nowrap;gap:4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:4px calc(-1 * var(--pad)) 0;padding:4px var(--pad) 6px;scroll-snap-type:x proximity}
+.archive .views.scs::-webkit-scrollbar{display:none}
+.sc{flex:none;width:78px;display:flex;flex-direction:column;align-items:center;gap:8px;scroll-snap-align:start;-webkit-tap-highlight-color:transparent}
+.sc i{width:58px;height:58px;border-radius:20px;display:grid;place-items:center;background:var(--glass);border:1px solid var(--line);color:var(--ink);transition:transform .3s var(--ease),border-color .3s,background .3s}
+.sc i svg{width:22px;height:22px}
+.sc span{font-size:11.5px;line-height:1.2;color:var(--dim);text-align:center;white-space:nowrap}
+.sc:hover i{border-color:var(--amber);transform:translateY(-3px)}
+.sc:active i{transform:scale(.92)}
+.sc.primary i{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.sc.primary span{color:var(--ink)}
+.sc.sec i{background:linear-gradient(135deg,rgba(233,184,114,.16),rgba(200,90,110,.12));border-color:rgba(233,184,114,.35);color:var(--amber2)}
+#selBtn.icon,#fltBtn{width:40px;height:40px;padding:0;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:var(--glass);color:var(--ink);position:relative;flex:none;margin:0!important}
+#selBtn.icon svg,#fltBtn svg{width:17px;height:17px}
+#selBtn.icon.on{background:var(--amber);border-color:var(--amber);color:#1a1208}
+#fltBtn{display:none}
+#fltBtn b{position:absolute;top:2px;right:2px;width:9px;height:9px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 2px var(--bg)}
+.toolbar .tbr{display:flex;gap:6px;align-items:center;margin-left:auto}
+.toolbar .tbr .vtoggle{margin:0}
+@media (max-width:700px){
+  .toolbar{flex-wrap:nowrap;gap:8px}
+  .toolbar .seg{flex:1;min-width:0}
+  .toolbar .seg button{padding:8px 10px;flex:1;letter-spacing:.14em;font-size:10.5px}
+  .toolbar #albumSel,.toolbar #yearSel,.toolbar #sortSel{display:none}
+  #fltBtn{display:grid}
+  .toolbar .vtoggle{display:none}
+}
+.fsheet .fg{margin-top:18px}
+.fsheet .fg:first-child{margin-top:0}
+.fsheet .fg>div{font-family:var(--thai);font-size:12.5px;color:var(--dim);margin-bottom:10px}
+.fsheet .chips{display:flex;flex-wrap:wrap;gap:8px}
+.fsheet .chips button{padding:9px 15px;border-radius:999px;border:1px solid var(--line2);font-size:13.5px;color:var(--ink2);transition:.2s}
+.fsheet .chips button.on{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
 `;document.head.append(st)})();
 
 /* ================= HELPERS ================= */
@@ -741,4 +776,51 @@ async function openVideoMaker(list,title){
       Promise.all([loadTags(),loadNotifs()]).then(()=>{renderGrid();startNotifRealtime()});return}
     if(n<150) setTimeout(()=>wait(n+1),200);
   })(0);
+})();
+
+/* ================= ARCHIVE: shortcuts strip + compact toolbar ================= */
+(function tidyArchive(){
+  const v=document.querySelector('.archive .views'); if(!v) return;
+  const PEOPLE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/></svg>';
+  const label=b=>b.textContent.replace(/\s+/g,' ').trim().toLowerCase();
+  const MAP=[['play film','เล่นหนัง','primary'],['calendar','ปฏิทิน'],['make video','ทำวิดีโอ'],['map','แผนที่'],['shared albums','อัลบั้มร่วม'],['year in review','สรุปปี'],['share album','แชร์ลิงก์'],['secret','อัลบั้มลับ','sec']];
+  const btns=[...v.children].filter(b=>b.tagName==='BUTTON');
+  const ordered=[];
+  MAP.forEach(([key,th,cls])=>{const b=btns.find(x=>label(x).includes(key)&&!ordered.includes(x));if(!b)return;
+    const svg=b.querySelector('svg')?.outerHTML||PEOPLE;
+    b.className='sc'+(cls?' '+cls:''); b.innerHTML=`<i>${svg}</i><span>${th}</span>`; b.setAttribute('aria-label',th); ordered.push(b)});
+  btns.filter(b=>!ordered.includes(b)).forEach(b=>ordered.push(b));
+  ordered.forEach(b=>v.append(b)); v.classList.add('scs');
+  // toolbar: icon-only select, filter sheet on phones
+  const tb=$('#toolbar'), vt=tb?.querySelector('.vtoggle'); if(!tb) return;
+  const wrap=document.createElement('div'); wrap.className='tbr';
+  const flt=document.createElement('button'); flt.id='fltBtn'; flt.setAttribute('aria-label','ตัวกรอง');
+  flt.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>';
+  const sel=$('#selBtn');
+  if(sel){sel.className='icon';sel.style.marginRight='';sel.setAttribute('aria-label','เลือกหลายรูป');sel.title='เลือกหลายรูป';
+    sel.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="m8 12 3 3 5-6"/></svg>'}
+  wrap.append(flt); if(sel) wrap.append(sel); if(vt) wrap.append(vt); tb.append(wrap);
+  const mark=()=>{flt.innerHTML=flt.innerHTML.replace(/<b><\/b>$/,'')+((album||year||sort!=='desc')?'<b></b>':'')};
+  ['#albumSel','#yearSel','#sortSel'].forEach(id=>$(id)?.addEventListener('change',mark));
+  new MutationObserver(()=>sel&&sel.classList.toggle('on',document.body.classList.contains('selecting'))).observe(document.body,{attributes:true,attributeFilter:['class']});
+  flt.onclick=()=>{
+    const opts=s=>[...$(s).querySelectorAll('option')].map(o=>({v:o.value,t:o.textContent,g:o.parentNode.tagName==='OPTGROUP'?o.parentNode.label:''}));
+    const chips=(id,cur)=>opts(id).map(o=>`<button data-s="${id}" data-v="${esc(o.v)}" class="${o.v===cur?'on':''}">${esc(o.t)}</button>`).join('');
+    modal(`<div class="mhead"><div><h3>Filter<em>.</em></h3><small>เลือกอัลบั้ม ปี และการเรียง</small></div><button class="ibtn" data-close aria-label="ปิด">✕</button></div>
+      <div class="mbody fsheet">
+        <div class="fg"><div>อัลบั้ม</div><div class="chips">${chips('#albumSel',album)}</div></div>
+        <div class="fg"><div>ปี</div><div class="chips">${chips('#yearSel',year)}</div></div>
+        <div class="fg"><div>เรียงลำดับ</div><div class="chips">${chips('#sortSel',sort)}</div></div>
+        <div class="fg"><div>ขนาดการ์ด</div><div class="chips"><button data-g="normal" class="${gridMode==='normal'?'on':''}">การ์ดใหญ่</button><button data-g="compact" class="${gridMode==='compact'?'on':''}">การ์ดเล็ก</button></div></div>
+      </div>
+      <div class="mfoot"><button class="pill line" id="fltReset"><span>ล้างตัวกรอง</span></button><button class="pill solid" data-close><span>เสร็จ</span></button></div>`);
+    const box=document.querySelector('.fsheet');
+    box.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.g){document.querySelector(`.vtoggle [data-grid="${b.dataset.g}"]`)?.click()}
+      else{const s=$(b.dataset.s);s.value=b.dataset.v;s.dispatchEvent(new Event('change'))}
+      b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};
+    $('#fltReset').onclick=()=>{[['#albumSel',''],['#yearSel',''],['#sortSel','desc']].forEach(([id,v])=>{const s=$(id);s.value=v;s.dispatchEvent(new Event('change'))});closeModal()};
+  };
+  const mg=()=>{try{moveGlider()}catch(e){}}; mg(); requestAnimationFrame(mg); setTimeout(mg,600); document.fonts?.ready.then(mg);
+  const _rf=renderFilters; renderFilters=function(...a){const r=_rf.apply(this,a);mark();return r};
 })();
