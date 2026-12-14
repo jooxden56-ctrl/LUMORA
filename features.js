@@ -1015,7 +1015,8 @@ window.openAlbum=async function(id,justCreated){
    ===================================================================== */
 (function moreCSS(){const st=document.createElement('style');st.textContent=`
 .toast.act{display:flex;align-items:center;gap:14px;padding:10px 10px 10px 22px}
-.toast.act button{padding:7px 14px;border-radius:999px;background:var(--amber);color:#1a1208;font-weight:500;font-size:13px}
+.toast.act span{white-space:nowrap}
+.toast.act button{white-space:nowrap;padding:7px 14px;border-radius:999px;background:var(--amber);color:#1a1208;font-weight:500;font-size:13px}
 /* trash */
 .tr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
 .tr-it{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:1;background:var(--card) center/cover;cursor:pointer;border:2px solid transparent}
@@ -1054,7 +1055,18 @@ body.selecting .fab{display:none!important}
 .rx button.mine{border-color:var(--amber);background:rgba(233,184,114,.14)}
 .rx button:hover{transform:translateY(-2px)}
 .rx button.pop{animation:heart .5s var(--ease)}
-.cm-list{display:flex;flex-direction:column;gap:12px;max-height:38vh;overflow-y:auto}
+.cm-list{display:flex;flex-direction:column;gap:12px;max-height:38vh;overflow-y:auto;overflow-x:hidden}
+.cm-wrap{position:relative;border-radius:14px;overflow:hidden;--p:0}
+.cm-wrap .cm{position:relative;z-index:1;background:var(--bg2);padding:6px 2px;touch-action:pan-y;will-change:transform}
+.cm-act{position:absolute;top:0;right:0;bottom:0;width:100%;display:flex;align-items:center;justify-content:flex-end;gap:6px;padding-right:22px;
+  background:var(--rose);color:#fff;font-size:13px;font-weight:500;opacity:calc(.25 + var(--p)*.75);border-radius:14px}
+.cm-act .ic{display:inline-block;transform:scale(calc(.6 + var(--p)*.4)) rotate(calc((1 - var(--p))*-25deg));transition:transform .15s}
+.cm-wrap.arm .cm-act{background:#c0392b}
+.cm-wrap.arm .cm-act .ic{transform:scale(1.35);animation:shake .4s}
+.cm-wrap.going .cm-act{background:#c0392b}
+@keyframes shake{25%{transform:scale(1.35) rotate(-12deg)}75%{transform:scale(1.35) rotate(12deg)}}
+.cm-hint{display:none;font-size:11px;color:var(--faint);text-align:center;margin-top:-4px}
+@media (hover:none){.cm .del{display:none}.cm-hint{display:block}}
 .cm{display:flex;gap:10px;animation:fade .4s}
 .cm .av span{width:30px;height:30px;font-size:14px;margin:0}
 .cm div{flex:1;min-width:0}
@@ -1252,8 +1264,11 @@ function fillSocial(){
   const keep=$('#cmText')?.value||'';
   box.innerHTML=`<div class="rx">${EMOJI.map(e=>{const who=rs.filter(r=>r.emoji===e);const mine=who.some(r=>r.user_id===me);
       return `<button data-rx="${e}" class="${mine?'mine':''}" title="${esc(who.map(r=>r.display_name||'').join(', '))}">${e}${who.length?`<small>${who.length}</small>`:''}</button>`}).join('')}</div>
-    <div class="cm-list" id="cmList">${cs.map(c=>`<div class="cm"><span class="av"><span>${initial(c.display_name)}</span></span><div><b>${esc(c.display_name||'')}</b><small>${ago(c.created_at)}</small>
-      <p>${esc(c.body)}</p>${c.user_id===me||isMine(m)?`<button class="del" data-cdel="${c.id}">ลบ</button>`:''}</div></div>`).join('')||'<div class="th-sub" style="font-size:12.5px">ยังไม่มีคอมเมนต์ · เป็นคนแรกที่เขียนถึงความทรงจำนี้</div>'}</div>
+    <div class="cm-list" id="cmList">${cs.map(c=>{const can=c.user_id===me||isMine(m);return `<div class="cm-wrap" data-cid="${c.id}" ${can?'data-can="1"':''}>
+      ${can?`<button class="cm-act" data-cdel="${c.id}" aria-label="ลบคอมเมนต์"><span class="ic">🗑</span><span>ลบ</span></button>`:''}
+      <div class="cm"><span class="av"><span>${initial(c.display_name)}</span></span><div><b>${esc(c.display_name||'')}</b><small>${ago(c.created_at)}</small>
+      <p>${esc(c.body)}</p>${can?`<button class="del" data-cdel="${c.id}">ลบ</button>`:''}</div></div></div>`}).join('')||'<div class="th-sub" style="font-size:12.5px">ยังไม่มีคอมเมนต์ · เป็นคนแรกที่เขียนถึงความทรงจำนี้</div>'}</div>
+    ${cs.some(c=>c.user_id===me||isMine(m))?'<div class="cm-hint">← ปัดคอมเมนต์ไปทางซ้ายเพื่อลบ</div>':''}
     <div class="cm-form"><textarea id="cmText" rows="1" maxlength="1000" placeholder="เขียนคอมเมนต์…">${esc(keep)}</textarea><button id="cmSend" aria-label="ส่ง">↑</button></div>`;
   const list=$('#cmList'); list.scrollTop=list.scrollHeight;
   const ta=$('#cmText'); ta.oninput=()=>{ta.style.height='auto';ta.style.height=Math.min(120,ta.scrollHeight)+'px'};
@@ -1276,13 +1291,65 @@ document.addEventListener('click',async e=>{
       $(`#lbSocial [data-rx="${emoji}"]`)?.classList.add('pop');
       const {error}=await sb.from('memory_reactions').insert({memory_id:id,emoji,display_name:myName()});if(error){reactions.set(id,(reactions.get(id)||[]).filter(x=>x!==row));fillSocial();toast('ไม่สำเร็จ')}}
   }
-  if(d){if(!confirm('ลบคอมเมนต์นี้?'))return;const cid=d.dataset.cdel;
-    const {error}=await sb.from('memory_comments').delete().eq('id',cid);if(error)return toast('ลบไม่สำเร็จ');
-    comments.set(id,(comments.get(id)||[]).filter(c=>c.id!==cid));fillSocial();decorateCards()}
+  if(d){deleteComment(d.dataset.cdel,d.closest('.cm-wrap'))}
 });
 // wrap grid render + lightbox to add social info
 {const _rg=renderGrid; renderGrid=function(){_rg();decorateCards()};
  const _ol=openLB; openLB=async function(...a){await _ol(...a);fillSocial()};}
+
+/* ---------- swipe-left to delete a comment ---------- */
+async function deleteComment(cid,wrap){
+  const memId=$('#lbSocial')?.dataset.mem; const c=(comments.get(memId)||[]).find(x=>x.id===cid); if(!c) return;
+  if(wrap){
+    const cm=wrap.querySelector('.cm'); wrap.classList.add('going');
+    cm.style.transition='transform .28s cubic-bezier(.4,0,.2,1)'; cm.style.transform='translateX(-110%)';
+    await new Promise(r=>setTimeout(r,230));
+    wrap.style.height=wrap.offsetHeight+'px'; wrap.offsetHeight;
+    wrap.style.transition='height .3s var(--ease),opacity .3s,margin .3s'; wrap.style.height='0px'; wrap.style.opacity='0'; wrap.style.marginTop='-12px';
+    await new Promise(r=>setTimeout(r,300));
+  }
+  comments.set(memId,(comments.get(memId)||[]).filter(x=>x.id!==cid));
+  const {error}=await sb.from('memory_comments').delete().eq('id',cid);
+  if(error){pushTo(comments,memId,c);fillSocial();return toast('ลบไม่สำเร็จ')}
+  fillSocial(); decorateCards();
+  toastAction('ลบคอมเมนต์แล้ว','เลิกทำ',async()=>{
+    const {data,error:e2}=await sb.from('memory_comments').insert({memory_id:memId,body:c.body,display_name:c.display_name,created_at:c.created_at}).select().single();
+    if(e2) return toast('กู้คืนไม่สำเร็จ');
+    if(!(comments.get(memId)||[]).some(x=>x.id===data.id)) pushTo(comments,memId,data);
+    comments.get(memId).sort((a,b)=>a.created_at.localeCompare(b.created_at)); fillSocial(); decorateCards();
+  });
+}
+(function swipeComments(){
+  const REVEAL=92; let st=null, open=null;
+  const close=(w)=>{if(!w)return;const cm=w.querySelector('.cm');cm.style.transition='transform .35s var(--ease)';cm.style.transform='';w.classList.remove('open');w.style.setProperty('--p',0);if(open===w)open=null};
+  document.addEventListener('pointerdown',e=>{
+    const w=e.target.closest('#lbSocial .cm-wrap[data-can]');
+    if(open&&open!==w&&!e.target.closest('.cm-act')) close(open);
+    if(!w||e.target.closest('.cm-act,.del')) return;
+    st={w,cm:w.querySelector('.cm'),x:e.clientX,y:e.clientY,base:w.classList.contains('open')?-REVEAL:0,dx:0,lock:null,id:e.pointerId};
+  });
+  document.addEventListener('pointermove',e=>{
+    if(!st||e.pointerId!==st.id) return;
+    const dx=e.clientX-st.x, dy=e.clientY-st.y;
+    if(st.lock===null&&Math.hypot(dx,dy)>8) st.lock=Math.abs(dx)>Math.abs(dy)?'x':'y';
+    if(st.lock!=='x') return;
+    e.preventDefault();
+    let v=Math.min(0,st.base+dx); const W=st.w.offsetWidth;
+    if(v<-W*.55) v=-W*.55+(v+W*.55)*.35;            // rubber band
+    st.dx=v; st.cm.style.transition='none'; st.cm.style.transform=`translateX(${v}px)`;
+    st.w.style.setProperty('--p',Math.min(1,-v/REVEAL)); st.w.classList.toggle('arm',-v>W*.45);
+  },{passive:false});
+  const end=e=>{
+    if(!st||e.pointerId!==st.id) return; const {w,cm,dx,lock}=st; st=null;
+    if(lock!=='x') return;
+    const W=w.offsetWidth; w.classList.remove('arm');
+    if(-dx>W*.45){deleteComment(w.dataset.cid,w);return}
+    cm.style.transition='transform .35s var(--ease)';
+    if(-dx>REVEAL*.55){cm.style.transform=`translateX(${-REVEAL}px)`;w.classList.add('open');w.style.setProperty('--p',1);open=w}
+    else close(w);
+  };
+  document.addEventListener('pointerup',end); document.addEventListener('pointercancel',end);
+})();
 
 /* ---------- REALTIME ---------- */
 let rtTimer=null, rtNew=[];
