@@ -285,13 +285,14 @@ input[type=date].inp{color-scheme:dark}
 .lb .prev{left:14px}.lb .next{right:14px}
 .lb aside{background:var(--bg2);border-left:1px solid var(--line);padding:calc(26px + env(safe-area-inset-top)) 26px 24px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
 .lb .grab{display:none}
+.lb .lbdim{display:none}
 .lb aside h2{font-family:var(--display);font-weight:400;font-size:30px;line-height:1.12}
 .lb .meta2{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--dim)}
 .lb .meta2 span{display:flex;align-items:center;gap:6px}
 .lb .more{display:flex;flex-direction:column;gap:14px}
 .lb .story{white-space:pre-wrap;line-height:1.8;color:var(--ink2);font-size:14.5px}
 .lb .sum{display:none}
-@keyframes sheetUp{from{transform:translateY(40%);opacity:.6}}
+@keyframes sheetIn{from{transform:translateY(100%)}}
 @keyframes lbIn{from{opacity:0;transform:scale(.94)}}
 .tags{display:flex;gap:6px;flex-wrap:wrap}
 .tag{font-family:var(--mono);font-size:11px;padding:4px 12px;border-radius:999px;border:1px solid rgba(233,184,114,.3);color:var(--amber2)}
@@ -310,16 +311,20 @@ input[type=date].inp{color-scheme:dark}
   .now{min-height:0;margin-top:28px}
   .hide-m{display:none!important}
   .fab{display:grid}
-  .lb{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
-  .lb .stage{padding:calc(62px + env(safe-area-inset-top)) 12px 26px}
+  .lb{grid-template-columns:1fr;grid-template-rows:100%}
+  .lb .stage{padding:calc(62px + env(safe-area-inset-top)) 12px calc(var(--sheetH,150px) + 10px)}
   .lb .nav{display:none}
   .lbtop{right:0}
-  .lb aside{border-left:0;border-radius:22px 22px 0 0;padding:6px 20px calc(14px + env(safe-area-inset-bottom));gap:6px;overflow:hidden;cursor:pointer;margin-top:-16px;position:relative;z-index:4;box-shadow:0 -8px 30px var(--shadow)}
+  .lb aside{border-left:0;border-radius:22px 22px 0 0;padding:6px 20px calc(14px + env(safe-area-inset-bottom));gap:6px;overflow:hidden;cursor:pointer;position:fixed;left:0;right:0;bottom:0;max-height:80vh;z-index:5;box-shadow:0 -8px 30px var(--shadow);will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+  .lb aside.swap{animation:sheetIn .4s var(--ease) backwards}
+  .lb .lbdim{display:block;position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .3s}
+  .lb.open .lbdim{opacity:1;pointer-events:auto}
+  .lb .lbdim.live{transition:none}
   .lb .grab{display:block;width:44px;height:5px;border-radius:3px;background:var(--line2);margin:4px auto 6px;flex:none;position:relative}
   .lb .grab::before{content:"";position:absolute;inset:-14px -60px}
   .lb aside{touch-action:pan-y}
   .lb aside .grab,.lb aside h2,.lb aside .meta2,.lb aside .sum{touch-action:none}
-  .lb aside.dragging{animation:none!important;transition:none!important}
+  .lb aside.dragging{transition:none!important}
   .lb .grab,.lb aside h2,.lb .meta2,.lb .sum,.lbtop{-webkit-user-select:none;user-select:none}
   .lb aside.snap{transition:transform .32s cubic-bezier(.2,.8,.2,1)!important}
   .lb aside h2{font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -327,8 +332,7 @@ input[type=date].inp{color-scheme:dark}
   .lb .more{display:none}
   .lb .sum{display:flex;align-items:center;gap:12px;font-size:12.5px;color:var(--dim);padding:6px 0 2px;text-align:left}
   .lb .sum b{margin-left:auto;font-weight:400;color:var(--ink)}
-  .lb.open::after{content:"";position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:3;animation:fade .3s}
-  .lb.open aside{position:fixed;left:0;right:0;bottom:0;max-height:80vh;overflow-y:auto;cursor:auto;margin:0;z-index:5;animation:sheetUp .45s var(--ease)}
+  .lb.open aside{overflow-y:auto;overscroll-behavior:contain;cursor:auto}
   .lb.open .more{display:flex}
   .lb.open .sum{display:none}
   .lb.open aside h2{white-space:normal}
@@ -447,7 +451,7 @@ input[type=date].inp{color-scheme:dark}
 <div id="layer"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-config.js?v=15"></script>
+<script src="supabase-config.js?v=16"></script>
 <script>
 /* ============ STORAGE (IndexedDB) ============ */
 const DB_NAME='lumora', DB_VER=1;
@@ -1013,6 +1017,7 @@ async function openLB(id,list){
       ${!isMine(m)&&iOwnAlbum(m.sharedAlbum)?`<button class="lbbtn danger" data-lb="rm" aria-label="เอาออกจากอัลบั้ม">${IC.rm}</button>`:''}
       <button class="lbbtn" data-lb="dl" aria-label="ดาวน์โหลด">${IC.dl}</button>
     </div>
+    <div class="lbdim"></div>
     <aside class="swap">
       <div class="grab" data-lb="sheet"></div>
       <h2 data-lb="sheet">${esc(m.title)||'<i style="color:var(--dim)">Untitled</i>'}</h2>
@@ -1025,9 +1030,9 @@ async function openLB(id,list){
       </div>
     </aside>`;
   el.onclick=async e=>{
-    if(el.classList.contains('open')&&e.target.isConnected&&!e.target.closest('aside')){el.classList.remove('open');return}
+    if(el.classList.contains('open')&&e.target.isConnected&&!e.target.closest('aside')){el.__setSheet?el.__setSheet(false):el.classList.remove('open');return}
     const a=e.target.closest('[data-lb]')?.dataset.lb; if(!a) return;
-    if(a==='sheet'){if(el.__dragged)return;if(matchMedia('(max-width:980px)').matches)el.classList.toggle('open');return}
+    if(a==='sheet'){if(el.__dragged)return;if(matchMedia('(max-width:980px)').matches)el.__setSheet(!el.classList.contains('open'));return}
     if(a==='close') closeLB();
     if(a==='prev') lbStep(-1);
     if(a==='next') lbStep(1);
@@ -1044,49 +1049,66 @@ async function openLB(id,list){
 }
 /* draggable bottom sheet (mobile): drag the handle/header up to expand, down to collapse */
 function attachSheetDrag(el){
-  const aside=el.querySelector('aside'); if(!aside) return;
+  const aside=el.querySelector('aside'), dim=el.querySelector('.lbdim'); if(!aside) return;
   const mobile=()=>matchMedia('(max-width:980px)').matches;
-  let d=null;
+  let d=null, tmr=[];
+  const later=(f,ms)=>tmr.push(setTimeout(f,ms));
+  const clearT=()=>{tmr.forEach(clearTimeout);tmr=[]};
+  const collH=()=>el.__collH||150;
+  const measure=()=>{if(!mobile()||el.classList.contains('open'))return;el.__collH=aside.offsetHeight;el.style.setProperty('--sheetH',el.__collH+'px')};
+  measure(); requestAnimationFrame(measure); later(measure,450);
+  const setT=(t,anim)=>{aside.classList.toggle('snap',!!anim);aside.style.transform=t==null?'':`translateY(${t}px)`};
+  const setDim=v=>{if(!dim)return;if(v==null){dim.classList.remove('live');dim.style.opacity=''}else{dim.classList.add('live');dim.style.opacity=v}};
+  // animate open/closed without any layout jump (sheet is always fixed; only its transform moves)
+  el.__setSheet=(open)=>{
+    clearT(); if(!mobile()){el.classList.toggle('open',open);return}
+    if(open){
+      if(!el.classList.contains('open')){measure();el.classList.add('open');setT(Math.max(0,aside.offsetHeight-collH()),false);aside.offsetHeight}
+      setDim(null); setT(0,true); later(()=>setT(null,false),340);
+    }else{
+      if(!el.classList.contains('open'))return;
+      setDim(null); el.classList.add('closing');
+      const H=aside.offsetHeight; setT(Math.max(0,H-collH()),true);
+      dim&&(dim.style.opacity=0);
+      later(()=>{el.classList.remove('open','closing');aside.scrollTop=0;setT(null,false);if(dim)dim.style.opacity='';measure()},330);
+    }
+  };
   const isHandle=t=>t.closest('.grab,h2,.meta2,.sum');
   aside.addEventListener('pointerdown',e=>{
     if(!mobile()||e.target.closest('textarea,input,button:not(.sum),.cm-wrap,.rx')) return;
     const open=el.classList.contains('open');
     if(!isHandle(e.target)&&!(open&&aside.scrollTop<=0)) return;
-    if(!open) el.__collH=aside.offsetHeight;
-    d={y:e.clientY,x:e.clientX,open,h0:el.__collH||aside.offsetHeight,moved:false,off0:0,id:e.pointerId};
+    d={y:e.clientY,x:e.clientX,open,moved:false,off0:0,id:e.pointerId};
   });
   const move=e=>{
     if(!d||e.pointerId!==d.id) return;
     const dy=e.clientY-d.y, dx=e.clientX-d.x;
     if(!d.moved){
       if(Math.abs(dy)<7||Math.abs(dx)>Math.abs(dy)) return;
-      if(!d.open&&dy>0){d=null;return}                     // collapsed + drag down: nothing to do
-      d.moved=true; try{aside.setPointerCapture(e.pointerId)}catch(_){}
-      if(!d.open){el.classList.add('open');aside.classList.add('dragging');d.off0=Math.max(0,aside.offsetHeight-d.h0)}
-      else aside.classList.add('dragging');
+      if(!d.open&&dy>0){d=null;return}
+      clearT(); d.moved=true; try{aside.setPointerCapture(e.pointerId)}catch(_){}
+      if(!el.classList.contains('open')){measure();el.classList.add('open')}
+      aside.classList.add('dragging');
+      d.H=aside.offsetHeight; d.lim=Math.max(0,d.H-collH());
+      d.off0=d.open?(parseFloat((aside.style.transform.match(/-?[\d.]+/)||[0])[0])||0):d.lim;
     }
     e.preventDefault();
     let t=Math.max(0,d.off0+dy);
-    const lim=Math.max(0,aside.offsetHeight-(el.__collH||150));
-    if(t>lim) t=lim+(t-lim)*.25;                          // rubber band below the collapsed position
-    d.t=t;
-    aside.style.transform=`translateY(${t}px)`;
+    if(t>d.lim) t=d.lim+(t-d.lim)*.25;
+    d.t=t; setT(t,false);
+    setDim(d.lim?Math.max(0,Math.min(1,1-t/d.lim)):1);
   };
   const end=e=>{
     if(!d||e.pointerId!==d.id) return; const st=d; d=null;
     if(!st.moved) return;
-    el.__dragged=true; setTimeout(()=>el.__dragged=false,60);
-    const H=aside.offsetHeight, t=st.t||0;
-    aside.classList.remove('dragging'); aside.classList.add('snap');
-    const collapseTo=Math.max(0,H-st.h0);
-    if(t<H*.35){aside.style.transform='translateY(0)'}
-    else{aside.style.transform=`translateY(${st.open?Math.max(collapseTo,t):collapseTo}px)`;
-      setTimeout(()=>{el.classList.remove('open');aside.style.transform='';aside.scrollTop=0},300)}
-    setTimeout(()=>{aside.classList.remove('snap');if(el.classList.contains('open'))aside.style.transform=''},330);
+    el.__dragged=true; setTimeout(()=>el.__dragged=false,80);
+    aside.classList.remove('dragging');
+    const t=st.t||0, goOpen=st.open?t<st.lim*.45:t<st.lim*.75;
+    el.__setSheet(goOpen);
   };
   if(el.__sheetOff) el.__sheetOff();
   window.addEventListener('pointermove',move,{passive:false}); window.addEventListener('pointerup',end); window.addEventListener('pointercancel',end);
-  el.__sheetOff=()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',end);window.removeEventListener('pointercancel',end)};
+  el.__sheetOff=()=>{clearT();window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',end);window.removeEventListener('pointercancel',end)};
 }
 function lbStep(d){if(lbList.length<2)return;lbIdx=(lbIdx+d+lbList.length)%lbList.length;openLB(lbList[lbIdx].id,lbList)}
 function closeLB(){$('#lb')?.__sheetOff?.();$('#lb')?.remove();document.body.style.overflow='';restartAuto()}
@@ -1189,7 +1211,7 @@ document.addEventListener('click',e=>{
   if(!e.target.closest('#userBox')) $('#umenu').classList.add('hidden');
 });
 document.addEventListener('keydown',e=>{
-  if($('#lb')){if(e.key==='Escape'){$('#lb').classList.contains('open')?$('#lb').classList.remove('open'):closeLB()}if(e.key==='ArrowLeft')lbStep(-1);if(e.key==='ArrowRight')lbStep(1);return}
+  if($('#lb')){if(e.key==='Escape'){$('#lb').classList.contains('open')?$('#lb').__setSheet(false):closeLB()}if(e.key==='ArrowLeft')lbStep(-1);if(e.key==='ArrowRight')lbStep(1);return}
   if($('#ov')){if(e.key==='Escape')closeModal();return}
   if(e.key==='/'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();openSearch();return}
   if(document.activeElement.tagName==='INPUT') return;
@@ -1243,6 +1265,6 @@ $('#logoutBtn').onclick=async()=>{await sb.auth.signOut()};
   migrateLocal();
 })();
 </script>
-<script src="features.js?v=15"></script>
+<script src="features.js?v=16"></script>
 </body>
 </html>
