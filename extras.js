@@ -824,3 +824,26 @@ async function openVideoMaker(list,title){
   const mg=()=>{try{moveGlider()}catch(e){}}; mg(); requestAnimationFrame(mg); setTimeout(mg,600); document.fonts?.ready.then(mg);
   const _rf=renderFilters; renderFilters=function(...a){const r=_rf.apply(this,a);mark();return r};
 })();
+
+/* ================= INSTANT CLOSE for full-screen views =================
+   iOS swallows the first tap while a scroll is still gliding, and "click" arrives late.
+   Close on pointerup instead, with a short fade so the tap feels immediate. */
+(function fastClose(){
+  let down=null;
+  document.addEventListener('pointerdown',e=>{down=e.target.closest('.fx .fx-close,.fx #secX')?{x:e.clientX,y:e.clientY}:null},true);
+  document.addEventListener('pointerup',e=>{
+    const b=e.target.closest('.fx .fx-close,.fx #secX'); if(!b||!down) return;
+    if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>14) return; down=null;
+    const fx=b.closest('.fx'); if(!fx||fx.__closing) return; fx.__closing=true;
+    e.preventDefault();
+    if(b.id==='secX') toast('ล็อกอัลบั้มลับแล้ว 🔒');
+    window.__fxClosedAt=Date.now();
+    fx.style.transition='opacity .16s ease'; fx.style.opacity='0'; fx.style.pointerEvents='none';
+    setTimeout(()=>{if(fx.isConnected) fxClose()},160);
+  },true);
+  // the late click must not reach anything underneath
+  document.addEventListener('click',e=>{
+    const late=Date.now()-(window.__fxClosedAt||0)<450;
+    if(late||(e.target.closest('.fx .fx-close,.fx #secX')&&e.target.closest('.fx')?.__closing)){e.stopPropagation();e.preventDefault()}
+  },true);
+})();
