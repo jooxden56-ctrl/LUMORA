@@ -1009,3 +1009,421 @@ window.openAlbum=async function(id,justCreated){
   new MutationObserver(ms=>{for(const m of ms) m.addedNodes.forEach(n=>{if(n.nodeType===1){scan(n);if(n.matches?.(SEL))scan(n.parentNode)}})})
     .observe(document.body,{childList:true,subtree:true});
 })();
+
+/* =====================================================================
+   TRASH · MULTI-SELECT · COMMENTS & REACTIONS · REALTIME · PHOTO EDITOR
+   ===================================================================== */
+(function moreCSS(){const st=document.createElement('style');st.textContent=`
+.toast.act{display:flex;align-items:center;gap:14px;padding:10px 10px 10px 22px}
+.toast.act button{padding:7px 14px;border-radius:999px;background:var(--amber);color:#1a1208;font-weight:500;font-size:13px}
+/* trash */
+.tr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.tr-it{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:1;background:var(--card) center/cover;cursor:pointer;border:2px solid transparent}
+.tr-it.on{border-color:var(--amber)}
+.tr-it small{position:absolute;left:6px;bottom:6px;font-size:10.5px;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff}
+.tr-it i{position:absolute;right:6px;top:6px;width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.3)}
+.tr-it.on i{background:var(--amber)}
+/* multi-select */
+body.selecting .card{cursor:pointer;--rx:0deg!important;--ry:0deg!important}
+body.selecting .card img{transform:none!important}
+body.selecting .card .meta,body.selecting .card .fav,body.selecting .card .who{opacity:0!important;pointer-events:none}
+.card .selmark{position:absolute;left:12px;top:12px;z-index:4;width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.3);display:none;place-items:center;color:#1a1208;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+body.selecting .card .selmark{display:grid}
+body.selecting .card .vbadge{left:auto;right:12px}
+.card.sel .selmark{background:var(--amber);border-color:var(--amber)}
+.card.sel .selmark::after{content:"✓"}
+.card.sel{outline:3px solid var(--amber);outline-offset:-3px;--ty:-2px}
+.card.sel img{filter:brightness(.82)}
+.selbar{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:46;display:flex;align-items:center;gap:6px;padding:8px;border-radius:999px;
+  background:var(--panel);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line2);box-shadow:0 20px 50px var(--shadow);animation:toast .4s var(--ease);max-width:calc(100vw - 20px);overflow-x:auto}
+.selbar .cnt{padding:0 12px 0 10px;font-family:var(--mono);font-size:12px;white-space:nowrap}
+.selbar button{display:flex;align-items:center;gap:6px;padding:10px 14px;border-radius:999px;font-size:13px;white-space:nowrap;transition:.2s}
+.selbar button:hover{background:var(--glass2)}
+.selbar .danger{color:var(--rose)}
+.selbar .done{background:var(--ink);color:var(--on-ink)}
+body.selecting .fab{display:none!important}
+/* social */
+.soc{position:absolute;left:12px;bottom:12px;z-index:3;display:flex;gap:6px;transition:opacity .3s}
+.soc:empty{display:none}
+.soc span{display:flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:rgba(0,0,0,.5);backdrop-filter:blur(8px);color:#fff;font-size:11px;font-family:var(--mono)}
+.card:hover .soc{opacity:0}
+#lbSocial{border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:12px}
+.rx{display:flex;flex-wrap:wrap;gap:6px}
+.rx button{display:flex;align-items:center;gap:5px;padding:6px 11px;border-radius:999px;border:1px solid var(--line2);font-size:15px;transition:.2s}
+.rx button small{font-family:var(--mono);font-size:11px;color:var(--dim)}
+.rx button.mine{border-color:var(--amber);background:rgba(233,184,114,.14)}
+.rx button:hover{transform:translateY(-2px)}
+.rx button.pop{animation:heart .5s var(--ease)}
+.cm-list{display:flex;flex-direction:column;gap:12px;max-height:38vh;overflow-y:auto}
+.cm{display:flex;gap:10px;animation:fade .4s}
+.cm .av span{width:30px;height:30px;font-size:14px;margin:0}
+.cm div{flex:1;min-width:0}
+.cm b{font-weight:500;font-size:13px}
+.cm small{color:var(--faint);font-size:11px;margin-left:6px}
+.cm p{font-size:14px;line-height:1.55;white-space:pre-wrap;word-wrap:break-word;color:var(--ink2);margin-top:2px}
+.cm .del{font-size:11px;color:var(--faint);margin-top:2px}
+.cm .del:hover{color:var(--rose)}
+.cm-form{display:flex;gap:8px;align-items:flex-end}
+.cm-form textarea{flex:1;min-width:0;background:var(--glass);border:1px solid var(--line2);border-radius:18px;padding:10px 14px;outline:none;resize:none;font-size:14px;color:var(--ink);max-height:120px;font-family:var(--thai)}
+.cm-form textarea:focus{border-color:var(--amber)}
+.cm-form button{width:40px;height:40px;border-radius:50%;background:var(--ink);color:var(--on-ink);display:grid;place-items:center;flex:none}
+.live-dot{position:fixed;right:16px;top:calc(76px + env(safe-area-inset-top));z-index:34;font-family:var(--mono);font-size:10px;letter-spacing:.15em;color:var(--dim);display:flex;align-items:center;gap:6px;pointer-events:none;opacity:0;transition:opacity .6s}
+.live-dot.on{opacity:.8}
+.live-dot i{width:6px;height:6px;border-radius:50%;background:#7ccf8a;box-shadow:0 0 8px #7ccf8a}
+/* editor */
+.ed{position:fixed;inset:0;z-index:70;background:#0a0908;color:#efe7da;display:grid;grid-template-rows:auto 1fr auto;animation:fade .3s;padding-top:env(safe-area-inset-top)}
+.ed header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;position:static;pointer-events:auto}
+.ed header button{padding:10px 18px;border-radius:999px;font-size:14px;color:#efe7da}
+.ed header .ok{background:#efe7da;color:#0b0907;font-weight:500}
+.ed header b{font-family:var(--display);font-weight:400;font-size:22px}
+.ed .view{position:relative;display:grid;place-items:center;overflow:hidden;touch-action:none;padding:10px}
+.ed canvas{max-width:100%;max-height:100%;box-shadow:0 20px 50px rgba(0,0,0,.6);cursor:grab;border-radius:4px}
+.ed canvas:active{cursor:grabbing}
+.ed .panel{padding:10px 16px calc(14px + env(safe-area-inset-bottom));background:#14110f;border-top:1px solid rgba(239,231,218,.08)}
+.ed .tabs{display:flex;justify-content:center;gap:6px;margin-bottom:10px}
+.ed .tabs button{padding:8px 16px;border-radius:999px;font-size:13px;color:#9a8f82}
+.ed .tabs button.on{background:#efe7da;color:#0b0907}
+.ed .row{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 6px;justify-content:safe center}
+.ed .chip{padding:9px 14px;border-radius:999px;border:1px solid rgba(239,231,218,.2);font-size:13px;white-space:nowrap;color:#efe7da}
+.ed .chip.on{border-color:#e9b872;color:#f7d9a3;background:rgba(233,184,114,.12)}
+.ed .flt{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11.5px;color:#9a8f82;flex:none}
+.ed .flt canvas{width:64px;height:64px;border-radius:12px;object-fit:cover;box-shadow:none;border:2px solid transparent;cursor:pointer}
+.ed .flt.on canvas{border-color:#e9b872}
+.ed .flt.on{color:#f7d9a3}
+.ed .sl{display:grid;grid-template-columns:84px 1fr 36px;align-items:center;gap:10px;font-size:12.5px;max-width:560px;margin:0 auto 4px}
+.ed .sl input{accent-color:#e9b872}
+.ed .sl output{font-family:var(--mono);font-size:11px;color:#9a8f82;text-align:right}
+.ed .zoom{display:grid;grid-template-columns:84px 1fr 36px;align-items:center;gap:10px;font-size:12.5px;max-width:560px;margin:8px auto 0}
+`;document.head.append(st)})();
+
+function toastAction(text,label,fn,ms=6000){
+  document.querySelectorAll('.toast').forEach(x=>x.remove());
+  const e=document.createElement('div'); e.className='toast act';
+  e.innerHTML=`<span>${text}</span><button>${label}</button>`;
+  e.querySelector('button').onclick=()=>{e.remove();fn()};
+  document.body.append(e); setTimeout(()=>e.remove(),ms);
+}
+
+/* ---------- TRASH ---------- */
+window.trashItems=window.trashItems||[];
+window.trashMany=async function(list){
+  list=list.filter(isMine); if(!list.length){toast('ลบได้เฉพาะรูปของตัวเอง');return false}
+  const ids=list.map(m=>m.id), now=new Date().toISOString();
+  const {error}=await sb.from('memories').update({deleted_at:now}).in('id',ids);
+  if(error){toast('ลบไม่สำเร็จ ลองใหม่อีกครั้ง');return false}
+  memories=memories.filter(m=>!ids.includes(m.id)); list.forEach(m=>m.deletedAt=now); trashItems.unshift(...list);
+  render();
+  toastAction(`ย้าย ${list.length} รายการไปถังขยะแล้ว`,'เลิกทำ',()=>restoreMany(list));
+  return true;
+};
+async function restoreMany(list){
+  const ids=list.map(m=>m.id);
+  const {error}=await sb.from('memories').update({deleted_at:null}).in('id',ids);
+  if(error) return toast('กู้คืนไม่สำเร็จ');
+  trashItems=trashItems.filter(m=>!ids.includes(m.id)); list.forEach(m=>m.deletedAt=null); memories.push(...list);
+  render(); toast(`กู้คืน ${list.length} รายการแล้ว`);
+}
+async function purgeForever(list){
+  for(const m of list){try{await cloudDelete(m)}catch(e){console.error(e)}}
+  const ids=list.map(m=>m.id); trashItems=trashItems.filter(m=>!ids.includes(m.id));
+}
+async function autoPurge(){ // items older than 30 days
+  const old=trashItems.filter(m=>Date.now()-Date.parse(m.deletedAt)>30*864e5);
+  if(old.length) await purgeForever(old);
+}
+window.openTrash=async function(){
+  $('#umenu')?.classList.add('hidden');
+  await signMany(trashItems);
+  const sel=new Set();
+  const draw=()=>{
+    const days=m=>Math.max(0,30-Math.floor((Date.now()-Date.parse(m.deletedAt))/864e5));
+    modal(`<div class="mhead"><div><h3>Trash<em>.</em></h3><small>รายการที่ลบจะอยู่ที่นี่ 30 วัน แล้วลบถาวรอัตโนมัติ · แตะเพื่อเลือก</small></div><button class="ibtn" data-close aria-label="ปิด">✕</button></div>
+      <div class="mbody">${trashItems.length?`<div class="tr-grid">${trashItems.map(m=>`<div class="tr-it ${sel.has(m.id)?'on':''}" data-t="${m.id}" style="background-image:url('${(urlCache.get(m.id)||{}).thumb||''}')"><i></i><small>เหลือ ${days(m)} วัน</small></div>`).join('')}</div>`
+        :`<p class="th-sub">ถังขยะว่างเปล่า</p>`}</div>
+      <div class="mfoot">${trashItems.length?`
+        <button class="pill line" id="tEmpty" style="margin-right:auto;color:var(--rose)"><span>ลบถาวรทั้งหมด</span></button>
+        <button class="pill line" id="tDel" ${sel.size?'':'disabled'} style="color:var(--rose)"><span>ลบถาวร${sel.size?` (${sel.size})`:''}</span></button>
+        <button class="pill solid" id="tRes" ${sel.size?'':'disabled'}><span>กู้คืน${sel.size?` (${sel.size})`:''}</span></button>`:''}</div>`);
+    $('#ov').addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t){sel.has(t.dataset.t)?sel.delete(t.dataset.t):sel.add(t.dataset.t);draw()}});
+    const pick=()=>trashItems.filter(m=>sel.has(m.id));
+    if($('#tRes')) $('#tRes').onclick=async()=>{await restoreMany(pick());sel.clear();draw()};
+    if($('#tDel')) $('#tDel').onclick=async()=>{if(!confirm(`ลบถาวร ${sel.size} รายการ? กู้คืนไม่ได้อีก`))return;await purgeForever(pick());sel.clear();toast('ลบถาวรแล้ว');draw()};
+    if($('#tEmpty')) $('#tEmpty').onclick=async()=>{if(!confirm(`ลบถาวรทั้งหมด ${trashItems.length} รายการ? กู้คืนไม่ได้อีก`))return;await purgeForever([...trashItems]);toast('ล้างถังขยะแล้ว');draw()};
+  };
+  draw();
+};
+
+/* ---------- MULTI-SELECT ---------- */
+let selecting=false; const selected=new Set();
+function setSelecting(on){
+  selecting=on; document.body.classList.toggle('selecting',on);
+  if(!on){selected.clear();document.querySelectorAll('.card.sel').forEach(c=>c.classList.remove('sel'));$('.selbar')?.remove();return}
+  stopAuto(); drawSelbar();
+}
+function toggleSel(id){
+  selected.has(id)?selected.delete(id):selected.add(id);
+  document.querySelectorAll(`.card[data-open="${id}"]`).forEach(c=>c.classList.toggle('sel',selected.has(id)));
+  drawSelbar();
+}
+function drawSelbar(){
+  let b=$('.selbar'); if(!b){b=document.createElement('div');b.className='selbar';document.body.append(b)}
+  const n=selected.size;
+  b.innerHTML=`<span class="cnt">${n} selected</span>
+    <button data-sa="all">เลือกทั้งหมด</button>
+    <button data-sa="fav" ${n?'':'disabled'}>♥︎ หัวใจ</button>
+    <button data-sa="album" ${n?'':'disabled'}>📁 อัลบั้ม</button>
+    ${(window.sharedAlbums||[]).length?`<button data-sa="shared" ${n?'':'disabled'}>👥 อัลบั้มร่วม</button>`:''}
+    <button data-sa="del" class="danger" ${n?'':'disabled'}>🗑 ลบ</button>
+    <button data-sa="done" class="done">เสร็จ</button>`;
+}
+const pickSel=()=>memories.filter(m=>selected.has(m.id));
+async function bulkUpdate(list,patch,label){
+  const mine=list.filter(isMine), skip=list.length-mine.length;
+  if(!mine.length) return toast('แก้ได้เฉพาะรูปของตัวเอง');
+  let ok=0; for(const m of mine){const old={...m};Object.assign(m,patch);try{await cloudUpdate(m);ok++}catch(e){Object.assign(m,old)}}
+  render(); toast(`${label} ${ok} รายการ${skip?` · ข้าม ${skip} รูปของเพื่อน`:''}`);
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('.selbar [data-sa]'); if(!b) return;
+  const a=b.dataset.sa, list=pickSel();
+  if(a==='done') return setSelecting(false);
+  if(a==='all'){filtered().forEach(m=>selected.add(m.id));document.querySelectorAll('#main .card').forEach(c=>c.classList.add('sel'));return drawSelbar()}
+  if(a==='fav'){const allFav=list.filter(isMine).every(m=>m.fav);await bulkUpdate(list,{fav:!allFav},allFav?'เอาหัวใจออก':'กดหัวใจ');return setSelecting(false)}
+  if(a==='del'){const ok=await trashMany(list);if(ok)setSelecting(false);return}
+  if(a==='album'){
+    const albums=[...new Set(memories.map(x=>x.album).filter(Boolean))];
+    modal(`<div class="mhead"><div><h3>Move to <em>album.</em></h3><small>ใส่ ${list.length} รายการเข้าอัลบั้ม (เว้นว่าง = เอาออกจากอัลบั้ม)</small></div><button class="ibtn" data-close>✕</button></div>
+      <div class="mbody"><input class="inp" id="bAlbum" list="bAl" placeholder="ชื่ออัลบั้ม"><datalist id="bAl">${albums.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+      <div class="apick">${albums.map(x=>`<button data-pa="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>
+      <div class="mfoot"><button class="pill line" data-close><span>Cancel</span></button><button class="pill solid" id="bGo"><span>Save →</span></button></div>`);
+    $('#ov').addEventListener('click',ev=>{const p=ev.target.closest('[data-pa]');if(p)$('#bAlbum').value=p.dataset.pa});
+    $('#bGo').onclick=async()=>{const v=$('#bAlbum').value.trim();closeModal();await bulkUpdate(list,{album:v},'ย้ายอัลบั้ม');setSelecting(false)};
+    return;
+  }
+  if(a==='shared'){
+    modal(`<div class="mhead"><div><h3>Add to <em>shared album.</em></h3><small>แชร์ ${list.length} รายการเข้าอัลบั้มร่วม เพื่อนในอัลบั้มจะเห็น</small></div><button class="ibtn" data-close>✕</button></div>
+      <div class="mbody"><div class="apick">${sharedAlbums.map(x=>`<button data-ps="${x.id}">👥 ${esc(x.name)}</button>`).join('')}<button data-ps="">— ไม่แชร์ (เอาออก)</button></div></div>`);
+    $('#ov').addEventListener('click',async ev=>{const p=ev.target.closest('[data-ps]');if(!p)return;closeModal();
+      await bulkUpdate(list,{sharedAlbum:p.dataset.ps||null},p.dataset.ps?'แชร์เข้าอัลบั้มร่วม':'เอาออกจากอัลบั้มร่วม');setSelecting(false)});
+  }
+});
+// intercept card clicks while selecting; long-press to start
+let lpFired=false;
+document.getElementById('main').addEventListener('click',e=>{
+  if(lpFired){lpFired=false;e.stopPropagation();e.preventDefault();return}
+  if(!selecting) return; const c=e.target.closest('.card'); if(!c) return;
+  e.stopPropagation(); e.preventDefault(); toggleSel(c.dataset.open);
+},true);
+(function longPress(){
+  let t=null,sx=0,sy=0;
+  const main=document.getElementById('main');
+  main.addEventListener('pointerdown',e=>{const c=e.target.closest('.card');if(!c||e.button>0)return;sx=e.clientX;sy=e.clientY;lpFired=false;
+    t=setTimeout(()=>{lpFired=true;if(!selecting)setSelecting(true);toggleSel(c.dataset.open);navigator.vibrate?.(15);setTimeout(()=>lpFired=false,700)},480)});
+  const cancel=e=>{if(t&&(!e||Math.hypot(e.clientX-sx,e.clientY-sy)>10)){clearTimeout(t);t=null}};
+  main.addEventListener('pointermove',cancel);main.addEventListener('pointerup',()=>{clearTimeout(t);t=null});main.addEventListener('pointercancel',()=>{clearTimeout(t);t=null});
+  main.addEventListener('contextmenu',e=>{if(e.target.closest('.card'))e.preventDefault()});
+})();
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&selecting&&!$('#ov'))setSelecting(false)});
+
+/* ---------- COMMENTS & REACTIONS ---------- */
+const EMOJI=['❤️','😂','😮','😢','🔥','👏'];
+const comments=new Map(), reactions=new Map();
+const pushTo=(map,k,v)=>{if(!map.has(k))map.set(k,[]);map.get(k).push(v)};
+async function loadSocial(){
+  const [c,r]=await Promise.all([sb.from('memory_comments').select('*').order('created_at'),sb.from('memory_reactions').select('*')]);
+  comments.clear(); reactions.clear();
+  (c.data||[]).forEach(x=>pushTo(comments,x.memory_id,x)); (r.data||[]).forEach(x=>pushTo(reactions,x.memory_id,x));
+  decorateCards();
+}
+function decorateCards(){
+  document.querySelectorAll('#main .soc[data-soc]').forEach(el=>{
+    const id=el.dataset.soc, rc=(reactions.get(id)||[]).length, cc=(comments.get(id)||[]).length;
+    el.innerHTML=(rc?`<span>❤︎ ${rc}</span>`:'')+(cc?`<span>💬 ${cc}</span>`:'');
+  });
+  if(selecting) selected.forEach(id=>document.querySelectorAll(`.card[data-open="${id}"]`).forEach(c=>c.classList.add('sel')));
+}
+const ago=t=>{const s=(Date.now()-Date.parse(t))/1000;if(s<60)return'เมื่อกี้';if(s<3600)return Math.floor(s/60)+' นาที';if(s<86400)return Math.floor(s/3600)+' ชม.';if(s<604800)return Math.floor(s/86400)+' วัน';return fmtDate(t.slice(0,10))};
+const myName=()=>window.__greetName||currentUser?.user_metadata?.display_name||currentUser?.email?.split('@')[0]||'ฉัน';
+function fillSocial(){
+  const box=$('#lbSocial'); if(!box) return;
+  const id=box.dataset.mem, m=memories.find(x=>x.id===id); if(!m){box.innerHTML='';return}
+  const rs=reactions.get(id)||[], cs=comments.get(id)||[], me=currentUser.id;
+  const keep=$('#cmText')?.value||'';
+  box.innerHTML=`<div class="rx">${EMOJI.map(e=>{const who=rs.filter(r=>r.emoji===e);const mine=who.some(r=>r.user_id===me);
+      return `<button data-rx="${e}" class="${mine?'mine':''}" title="${esc(who.map(r=>r.display_name||'').join(', '))}">${e}${who.length?`<small>${who.length}</small>`:''}</button>`}).join('')}</div>
+    <div class="cm-list" id="cmList">${cs.map(c=>`<div class="cm"><span class="av"><span>${initial(c.display_name)}</span></span><div><b>${esc(c.display_name||'')}</b><small>${ago(c.created_at)}</small>
+      <p>${esc(c.body)}</p>${c.user_id===me||isMine(m)?`<button class="del" data-cdel="${c.id}">ลบ</button>`:''}</div></div>`).join('')||'<div class="th-sub" style="font-size:12.5px">ยังไม่มีคอมเมนต์ · เป็นคนแรกที่เขียนถึงความทรงจำนี้</div>'}</div>
+    <div class="cm-form"><textarea id="cmText" rows="1" maxlength="1000" placeholder="เขียนคอมเมนต์…">${esc(keep)}</textarea><button id="cmSend" aria-label="ส่ง">↑</button></div>`;
+  const list=$('#cmList'); list.scrollTop=list.scrollHeight;
+  const ta=$('#cmText'); ta.oninput=()=>{ta.style.height='auto';ta.style.height=Math.min(120,ta.scrollHeight)+'px'};
+  ta.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#cmSend').click()}e.stopPropagation()};
+  $('#cmSend').onclick=async()=>{
+    const body=ta.value.trim(); if(!body) return; ta.value='';
+    const {data,error}=await sb.from('memory_comments').insert({memory_id:id,body,display_name:myName()}).select().single();
+    if(error){ta.value=body;return toast('ส่งไม่สำเร็จ')}
+    if(!(comments.get(id)||[]).some(c=>c.id===data.id)) pushTo(comments,id,data); fillSocial(); decorateCards();
+  };
+}
+document.addEventListener('click',async e=>{
+  const r=e.target.closest('#lbSocial [data-rx]'), d=e.target.closest('#lbSocial [data-cdel]');
+  if(!r&&!d) return; const id=$('#lbSocial').dataset.mem, me=currentUser.id;
+  if(r){
+    const emoji=r.dataset.rx, list=reactions.get(id)||[], had=list.find(x=>x.user_id===me&&x.emoji===emoji);
+    if(had){reactions.set(id,list.filter(x=>x!==had));fillSocial();decorateCards();
+      const {error}=await sb.from('memory_reactions').delete().eq('memory_id',id).eq('user_id',me).eq('emoji',emoji);if(error){pushTo(reactions,id,had);fillSocial()}}
+    else{const row={memory_id:id,user_id:me,emoji,display_name:myName()};pushTo(reactions,id,row);fillSocial();decorateCards();
+      $(`#lbSocial [data-rx="${emoji}"]`)?.classList.add('pop');
+      const {error}=await sb.from('memory_reactions').insert({memory_id:id,emoji,display_name:myName()});if(error){reactions.set(id,(reactions.get(id)||[]).filter(x=>x!==row));fillSocial();toast('ไม่สำเร็จ')}}
+  }
+  if(d){if(!confirm('ลบคอมเมนต์นี้?'))return;const cid=d.dataset.cdel;
+    const {error}=await sb.from('memory_comments').delete().eq('id',cid);if(error)return toast('ลบไม่สำเร็จ');
+    comments.set(id,(comments.get(id)||[]).filter(c=>c.id!==cid));fillSocial();decorateCards()}
+});
+// wrap grid render + lightbox to add social info
+{const _rg=renderGrid; renderGrid=function(){_rg();decorateCards()};
+ const _ol=openLB; openLB=async function(...a){await _ol(...a);fillSocial()};}
+
+/* ---------- REALTIME ---------- */
+let rtTimer=null, rtNew=[];
+function scheduleReload(){
+  clearTimeout(rtTimer);
+  rtTimer=setTimeout(async()=>{
+    try{const fresh=await cloudLoad();await signMany(fresh.slice(0,80));
+      const added=rtNew.splice(0);
+      memories=fresh;
+      if(!$('#ov')&&!$('.fx')){renderStats();renderFilters();renderGrid();if(!$('#lb'))buildDeck()}
+      if(added.length){const n=added.filter(x=>x.user_id!==currentUser.id);
+        if(n.length){const who=(memberNames[n[0].user_id])||'เพื่อน';const an=albumName(n[0].shared_album_id);toast(`${who} เพิ่ม ${n.length} รูป${an?` ใน "${an}"`:''} ✨`)}}
+    }catch(e){console.error(e)}
+  },900);
+}
+function startRealtime(){
+  const dot=document.createElement('div');dot.className='live-dot';dot.innerHTML='<i></i>LIVE';document.body.append(dot);
+  sb.channel('lumora-live')
+    .on('postgres_changes',{event:'*',schema:'public',table:'memories'},p=>{if(p.eventType==='INSERT')rtNew.push(p.new);scheduleReload()})
+    .on('postgres_changes',{event:'*',schema:'public',table:'memory_comments'},p=>{
+      if(p.eventType==='INSERT'){const c=p.new;if(!(comments.get(c.memory_id)||[]).some(x=>x.id===c.id))pushTo(comments,c.memory_id,c);
+        if(c.user_id!==currentUser.id&&$('#lbSocial')?.dataset.mem!==c.memory_id){const m=memories.find(x=>x.id===c.memory_id);if(m)toast(`💬 ${c.display_name||'เพื่อน'}: ${c.body.slice(0,40)}`)}}
+      if(p.eventType==='DELETE'){comments.forEach((v,k)=>comments.set(k,v.filter(x=>x.id!==p.old.id)))}
+      decorateCards(); if($('#lbSocial')) fillSocial();
+    })
+    .on('postgres_changes',{event:'*',schema:'public',table:'memory_reactions'},p=>{
+      if(p.eventType==='INSERT'){const r=p.new;const l=reactions.get(r.memory_id)||[];if(!l.some(x=>x.user_id===r.user_id&&x.emoji===r.emoji))pushTo(reactions,r.memory_id,r)}
+      if(p.eventType==='DELETE'){const o=p.old;reactions.forEach((v,k)=>reactions.set(k,v.filter(x=>!(x.memory_id===o.memory_id&&x.user_id===o.user_id&&x.emoji===o.emoji))))}
+      decorateCards(); if($('#lbSocial')) fillSocial();
+    })
+    .subscribe(st=>dot.classList.toggle('on',st==='SUBSCRIBED'));
+}
+
+/* ---------- PHOTO EDITOR ---------- */
+const PRESETS={
+  original:{n:'Original'},
+  warm:{n:'Warm',warm:.45,sat:.12,con:.06},
+  cool:{n:'Cool',warm:-.45,sat:-.05,bri:.03},
+  film:{n:'Film',warm:.25,fade:.35,sat:-.12,con:.08,grain:.25,vig:.25},
+  vintage:{n:'Vintage',warm:.5,fade:.5,sat:-.35,vig:.45,grain:.35},
+  cinema:{n:'Cinematic',con:.25,sat:-.15,warm:.12,vig:.55,bri:-.04},
+  mono:{n:'Mono',mono:1,con:.15},
+  noir:{n:'Noir',mono:1,con:.45,vig:.6,grain:.4,bri:-.05},
+  fade:{n:'Fade',fade:.65,con:-.18,sat:-.2,bri:.05},
+};
+const ADJ=[['bri','สว่าง'],['con','คอนทราสต์'],['sat','ความสด'],['warm','อุณหภูมิสี'],['fade','ซีดฟิล์ม'],['vig','ขอบมืด'],['grain','เกรนฟิล์ม']];
+function applyAdj(ctx,w,h,p){
+  const img=ctx.getImageData(0,0,w,h), d=img.data;
+  const bri=(p.bri||0)*80, con=1+(p.con||0), sat=1+(p.sat||0), warm=(p.warm||0)*28, fade=(p.fade||0)*.28, vig=p.vig||0, grain=(p.grain||0)*36, mono=p.mono;
+  const cx=w/2, cy=h/2, maxd=Math.hypot(cx,cy);
+  for(let y=0;y<h;y++){const dy=(y-cy);for(let x=0;x<w;x++){
+    const i=(y*w+x)*4; let r=d[i],g=d[i+1],b=d[i+2];
+    r=(r-128)*con+128+bri; g=(g-128)*con+128+bri; b=(b-128)*con+128+bri;
+    const L=.299*r+.587*g+.114*b;
+    if(mono){r=g=b=L}else{r=L+(r-L)*sat;g=L+(g-L)*sat;b=L+(b-L)*sat;r+=warm;b-=warm;g+=warm*.15}
+    if(fade){r=r*(1-fade)+fade*235*.9+0;g=g*(1-fade)+fade*225*.9;b=b*(1-fade)+fade*210*.9}
+    if(vig){const t=Math.hypot(x-cx,dy)/maxd;const f=1-vig*Math.pow(t,2.2)*.95;r*=f;g*=f;b*=f}
+    if(grain){const n=(Math.random()-.5)*grain;r+=n;g+=n;b+=n}
+    d[i]=r;d[i+1]=g;d[i+2]=b;
+  }}
+  ctx.putImageData(img,0,0);
+}
+window.openEditor=function(file){
+  return new Promise(async resolve=>{
+    let src; try{src=await loadImg(file)}catch(e){toast('เปิดรูปนี้ไม่ได้');return resolve(null)}
+    const date=await exifDate(file);
+    const st={rot:0,flip:false,aspect:0,zoom:1,cx:.5,cy:.5,preset:'original',adj:{}};
+    const ASPECTS=[[0,'ต้นฉบับ'],[1,'1:1'],[4/5,'4:5'],[3/4,'3:4'],[3/2,'3:2'],[16/9,'16:9'],[9/16,'9:16']];
+    const el=document.createElement('div'); el.className='ed';
+    el.innerHTML=`<header><button id="edX">ยกเลิก</button><b>Edit <i>frame</i></b><button class="ok" id="edOk">เสร็จ</button></header>
+      <div class="view" id="edView"><canvas id="edC"></canvas></div>
+      <div class="panel"><div class="tabs"><button data-tab="crop" class="on">ครอป & หมุน</button><button data-tab="filter">ฟิลเตอร์</button><button data-tab="adj">ปรับแต่ง</button></div><div id="edTool"></div></div>`;
+    document.body.append(el);
+    const cv=el.querySelector('#edC'), ctx=cv.getContext('2d',{willReadFrequently:true});
+    // working copy (preview ≤ 1100px)
+    const mk=(max)=>{const s=Math.min(1,max/Math.max(src.naturalWidth,src.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(src.naturalWidth*s);c.height=Math.round(src.naturalHeight*s);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c};
+    const prev=mk(1100);
+    const rotated=(base)=>{const c=document.createElement('canvas');const r=st.rot%180!==0;c.width=r?base.height:base.width;c.height=r?base.width:base.height;
+      const x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(st.rot*Math.PI/180);if(st.flip)x.scale(-1,1);x.drawImage(base,-base.width/2,-base.height/2);return c};
+    const cropRect=(W,H)=>{const a=st.aspect||W/H;let w,h;if(W/H>a){h=H;w=H*a}else{w=W;h=W/a}w/=st.zoom;h/=st.zoom;
+      let x=st.cx*W-w/2,y=st.cy*H-h/2;x=Math.max(0,Math.min(W-w,x));y=Math.max(0,Math.min(H-h,y));st.cx=(x+w/2)/W;st.cy=(y+h/2)/H;return {x,y,w,h}};
+    const render=(base,out,adjust=true)=>{const r=rotated(base),c=cropRect(r.width,r.height);out.width=Math.round(c.w);out.height=Math.round(c.h);
+      const x=out.getContext('2d',{willReadFrequently:true});x.drawImage(r,c.x,c.y,c.w,c.h,0,0,out.width,out.height);
+      const p={...(PRESETS[st.preset]||{}),...st.adj};if(adjust&&Object.keys(p).some(k=>k!=='n'&&p[k]))applyAdj(x,out.width,out.height,p)};
+    let raf=0; const draw=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>render(prev,cv))};
+    const tool=el.querySelector('#edTool');
+    const tabs={
+      crop:()=>`<div class="row">${ASPECTS.map(([a,l])=>`<button class="chip ${st.aspect===a?'on':''}" data-asp="${a}">${l}</button>`).join('')}
+        <button class="chip" data-rot="-90">↺ หมุน</button><button class="chip" data-rot="90">↻ หมุน</button><button class="chip ${st.flip?'on':''}" data-flip>⇋ กลับด้าน</button></div>
+        <div class="zoom"><span>ซูม</span><input type="range" id="edZ" min="1" max="3" step="0.01" value="${st.zoom}"><output>${st.zoom.toFixed(1)}×</output></div>
+        <div class="th-sub" style="text-align:center;font-size:11.5px;color:#9a8f82;margin-top:6px">ลากบนรูปเพื่อเลื่อนกรอบ</div>`,
+      filter:()=>`<div class="row" id="edF">${Object.entries(PRESETS).map(([k,p])=>`<div class="flt ${st.preset===k?'on':''}" data-pre="${k}"><canvas width="64" height="64" data-thumb="${k}"></canvas>${p.n}</div>`).join('')}</div>`,
+      adj:()=>ADJ.map(([k,l])=>{const v=st.adj[k]??(PRESETS[st.preset][k]||0);return `<div class="sl"><span>${l}</span><input type="range" data-adj="${k}" min="${k==='vig'||k==='grain'||k==='fade'?0:-1}" max="1" step="0.01" value="${v}"><output>${Math.round(v*100)}</output></div>`}).join('')+`<div class="row"><button class="chip" data-reset>รีเซ็ตการปรับ</button></div>`,
+    };
+    let tab='crop';
+    const showTab=()=>{tool.innerHTML=tabs[tab]();el.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+      if(tab==='filter'){const small=mk(140);tool.querySelectorAll('[data-thumb]').forEach(c=>{const k=c.dataset.thumb;const x=c.getContext('2d',{willReadFrequently:true});const s=Math.max(64/small.width,64/small.height);
+        x.drawImage(small,(64-small.width*s)/2,(64-small.height*s)/2,small.width*s,small.height*s);const p=PRESETS[k];if(Object.keys(p).length>1)applyAdj(x,64,64,p)})}};
+    el.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;showTab()});
+    tool.addEventListener('click',e=>{
+      const a=e.target.closest('[data-asp]'),r=e.target.closest('[data-rot]'),f=e.target.closest('[data-flip]'),p=e.target.closest('[data-pre]'),rs=e.target.closest('[data-reset]');
+      if(a){st.aspect=+a.dataset.asp;st.zoom=1;st.cx=st.cy=.5}
+      if(r){st.rot=(st.rot+ +r.dataset.rot+360)%360;st.cx=st.cy=.5}
+      if(f)st.flip=!st.flip;
+      if(p){st.preset=p.dataset.pre;st.adj={}}
+      if(rs)st.adj={};
+      if(a||r||f||p||rs){showTab();draw()}
+    });
+    tool.addEventListener('input',e=>{
+      if(e.target.id==='edZ'){st.zoom=+e.target.value;e.target.nextElementSibling.textContent=st.zoom.toFixed(1)+'×';draw()}
+      const k=e.target.dataset.adj; if(k){st.adj[k]=+e.target.value;e.target.nextElementSibling.textContent=Math.round(e.target.value*100);draw()}
+    });
+    // drag to pan crop
+    let drag=null;
+    cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,cx:st.cx,cy:st.cy};cv.setPointerCapture(e.pointerId)});
+    cv.addEventListener('pointermove',e=>{if(!drag)return;const r=cv.getBoundingClientRect(),rot=rotated(prev),c=cropRect(rot.width,rot.height);
+      st.cx=drag.cx-(e.clientX-drag.x)/r.width*c.w/rot.width;st.cy=drag.cy-(e.clientY-drag.y)/r.height*c.h/rot.height;draw()});
+    cv.addEventListener('pointerup',()=>drag=null);
+    const close=v=>{el.remove();URL.revokeObjectURL(src.src);resolve(v)};
+    el.querySelector('#edX').onclick=()=>close(null);
+    el.querySelector('#edOk').onclick=async()=>{
+      const b=el.querySelector('#edOk');b.textContent='กำลังบันทึก…';b.disabled=true;
+      await new Promise(r=>setTimeout(r,30));
+      const full=mk(2600),out=document.createElement('canvas');render(full,out);
+      out.toBlob(bl=>{const f=new File([bl],(file.name||'photo').replace(/\.[^.]+$/,'')+'-edit.jpg',{type:'image/jpeg',lastModified:file.lastModified});f.__date=date;close(f)},'image/jpeg',.92);
+    };
+    showTab(); draw();
+  });
+};
+
+/* ---------- UI wiring ---------- */
+(function wireMore(){
+  // Select button in toolbar
+  const vt=document.querySelector('.toolbar .vtoggle');
+  if(vt){const b=document.createElement('button');b.className='pill line sm';b.id='selBtn';b.innerHTML='<span>☑ เลือก</span>';b.style.marginRight='6px';
+    b.onclick=()=>setSelecting(!selecting);vt.parentNode.insertBefore(b,vt)}
+  // Trash in user menu
+  const um=$('#umenu'),lo=$('#logoutBtn');
+  if(um){const b=document.createElement('button');b.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>ถังขยะ';b.onclick=openTrash;um.insertBefore(b,lo)}
+  (function wait(n){
+    if(typeof currentUser!=='undefined'&&currentUser&&document.querySelector('#main .group,#main .empty')){
+      autoPurge(); loadSocial(); startRealtime(); return}
+    if(n<150) setTimeout(()=>wait(n+1),200);
+  })(0);
+})();
